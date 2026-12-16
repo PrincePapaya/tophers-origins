@@ -34,8 +34,8 @@ import net.minecraftforge.registries.RegistryObject;
 /**
  * Salmon origin.
  *
- * Water: stored in the vanilla air value (0-300). Only the server changes it; Minecraft sends it
- * to the player every tick it changes. The bubble bar is replaced by a Water bar (see SalmonClient).
+ * Water: stored in the vanilla air value (0-300). The client mirrors the per-tick change for a
+ * responsive HUD; the server remains authoritative. The bubble bar is replaced by a Water bar.
  *
  * Swim mode: on while sprint-swimming in water, and stays on when you leave the water, so you keep
  * swimming through the air. On land you can also start it with a double jump. It ends when you
@@ -79,7 +79,7 @@ public class SalmonOrigin {
 	static final class State {
 		/** Swimming, in water or in the air. */
 		boolean swimMode;
-		/** Fraction of a Water unit owed (server), so the drain is exactly the set rate. */
+		/** Fraction of a Water unit owed on this side, so the drain matches the set rate. */
 		double drainOwed;
 		/** Ticks spent at 0 Water since the last drowning hit (server). */
 		int drownTicks;
@@ -148,8 +148,8 @@ public class SalmonOrigin {
 		}
 
 		if (!server) {
-			// Client: move and show, but never change Water. The server is the only writer,
-			// so the two sides can't disagree and make the meter stutter.
+			// Mirror movement locally. Water is updated below on both sides; the server remains
+			// authoritative and corrects the client through entity synchronization.
 			if (inWater || airSwimming)
 				hover(player);
 			if (airSwimming) {
@@ -158,9 +158,6 @@ public class SalmonOrigin {
 				if (FMLEnvironment.dist == Dist.CLIENT)
 					SalmonClient.swirl(player);
 			}
-			event.setCanBreathe(true);
-			event.setCanRefillAir(false);
-			return;
 		}
 
 		int change = 0;
@@ -168,7 +165,8 @@ public class SalmonOrigin {
 		if (inWater || powers.hasPower(FREE_REFILL.get())) {
 			change = REFILL_PER_TICK;
 			state.drainOwed = 0.0D;
-			state.drownTicks = 0;
+			if (server)
+				state.drownTicks = 0;
 		} else {
 			boolean breathing = powers.hasPower(LAND_BREATHING.get());
 			state.drainOwed += (breathing ? BREATH_PER_TICK : 0.0D) + (airSwimming ? AIR_SWIM_PER_TICK : 0.0D);
@@ -178,13 +176,15 @@ public class SalmonOrigin {
 			// Drowning: a hit every DROWN_INTERVAL ticks at 0 Water, counted per player from the
 			// moment Water runs out. If another hit made the player briefly invulnerable, wait
 			// for that to end instead of losing the hit.
-			if (breathing && water + change <= 0) {
-				if (++state.drownTicks >= DROWN_INTERVAL && invulnerabilityTicks(player) <= 10) {
-					drown = true;
+			if (server) {
+				if (breathing && water + change <= 0) {
+					if (++state.drownTicks >= DROWN_INTERVAL && invulnerabilityTicks(player) <= 10) {
+						drown = true;
+						state.drownTicks = 0;
+					}
+				} else {
 					state.drownTicks = 0;
 				}
-			} else {
-				state.drownTicks = 0;
 			}
 		}
 
