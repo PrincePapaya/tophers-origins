@@ -43,8 +43,8 @@ public class SalmonOrigin {
 
 	// ---- Tuning (air units: 300 = full meter, 20 ticks = 1 second) ----
 	public static final int MAX_WATER = 300;
-	/** Water gained per tick while touching water. 3 = full in 5 seconds. */
-	public static final int REFILL_PER_TICK = 3;
+	/** Water gained per tick while touching water. 15 = full in 1 second. */
+	public static final int REFILL_PER_TICK = 15;
 	/** Water lost per 2 ticks to breathing on land. 3 = 1.5 per tick = full meter lasts 10 seconds. */
 	public static final int BREATH_PER_2_TICKS = 3;
 	/** Extra water lost per tick while swimming through the air (off the ground). Total with breathing: ~3.3 seconds. */
@@ -96,8 +96,11 @@ public class SalmonOrigin {
 		if (!(entity instanceof ServerPlayer)) {
 			// Client: never change the Water value here. The server is the only writer and sends it
 			// every 2 ticks, so the client and server can't disagree and make the meter stutter.
-			if (FMLEnvironment.dist == Dist.CLIENT)
+			if (FMLEnvironment.dist == Dist.CLIENT) {
 				SalmonClient.seen(entity);
+				if (airSwim && !entity.m_20096_()) // onGround
+					SalmonClient.swirl(entity);
+			}
 			event.setCanBreathe(true);
 			event.setCanRefillAir(false);
 			return;

@@ -11,6 +11,10 @@ public abstract class Entity implements net.minecraftforge.common.extensions.IFo
   /** isSprinting */ public boolean m_20142_() { return false; }
   /** isPassenger */ public boolean m_20159_() { return false; }
   /** onGround */ public boolean m_20096_() { return false; }
+  /** level */ public net.minecraft.world.level.Level m_9236_() { return null; }
+  /** getX */ public double m_20185_() { return 0; }
+  /** getY */ public double m_20186_() { return 0; }
+  /** getZ */ public double m_20189_() { return 0; }
   /** getDeltaMovement */ public net.minecraft.world.phys.Vec3 m_20184_() { return null; }
   /** setDeltaMovement */ public void m_20256_(net.minecraft.world.phys.Vec3 v) {}
   /** getXRot */ public float m_146909_() { return 0; }
