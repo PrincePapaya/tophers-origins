@@ -1,9 +1,8 @@
 package net.minecraftforge.network;
 import java.util.function.Supplier;
-public class PacketDistributor {
-  public static final PlayerDistributor PLAYER = new PlayerDistributor();
+// Keep this field's generic descriptor aligned with Forge's runtime class.
+public class PacketDistributor<T> {
+  public static final PacketDistributor<net.minecraft.server.level.ServerPlayer> PLAYER = new PacketDistributor<>();
   public static class PacketTarget {}
-  public static class PlayerDistributor {
-    public PacketTarget with(Supplier<net.minecraft.server.level.ServerPlayer> player) { return null; }
-  }
+  public PacketTarget with(Supplier<T> target) { return null; }
 }
