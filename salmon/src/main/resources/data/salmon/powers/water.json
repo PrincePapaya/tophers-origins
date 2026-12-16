@@ -3,7 +3,7 @@
   "name": "Water",
   "description": "Your water supply. You breathe it on land and spend it to swim through the air. It refills in water.",
   "hud_render": {
-    "should_render": true,
+    "should_render": false,
     "bar_index": 1
   }
 }

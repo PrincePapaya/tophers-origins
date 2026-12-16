@@ -72,7 +72,7 @@ public class SalmonOrigin {
 		POWER_FACTORIES.register(FMLJavaModLoadingContext.get().getModEventBus());
 		MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, LivingBreatheEvent.class, SalmonOrigin::onBreathe);
 		if (FMLEnvironment.dist == Dist.CLIENT)
-			SalmonClient.init();
+			SalmonClient.init(FMLJavaModLoadingContext.get().getModEventBus());
 	}
 
 	/**
@@ -86,7 +86,12 @@ public class SalmonOrigin {
 
 		int water = entity.m_20146_(); // getAirSupply
 		boolean inWater = ((IForgeEntity) entity).isInFluidType(ForgeMod.WATER_TYPE.get());
-		boolean swimming = !inWater && water > 0 && IPowerContainer.hasPower(entity, AIR_SWIM.get()) && airSwim(entity);
+		boolean airSwim = !inWater && water > 0 && IPowerContainer.hasPower(entity, AIR_SWIM.get());
+		if (!inWater && entity instanceof Player) {
+			entity.m_20282_(true); // setSwimming: a fish out of water always crawls
+			if (airSwim)
+				swimInAir(entity);
+		}
 
 		if (!(entity instanceof ServerPlayer)) {
 			// Client: never change the Water value here. The server is the only writer and sends it
@@ -104,7 +109,7 @@ public class SalmonOrigin {
 		if (inWater) {
 			change = REFILL_PER_TICK;
 		} else {
-			if (swimming)
+			if (airSwim)
 				change -= AIR_SWIM_PER_TICK;
 			if (IPowerContainer.hasPower(entity, LAND_BREATHING.get())) {
 				change -= (tick % 2 == 0) ? BREATH_PER_2_TICKS - BREATH_PER_2_TICKS / 2 : BREATH_PER_2_TICKS / 2;
@@ -129,23 +134,24 @@ public class SalmonOrigin {
 	}
 
 	/**
-	 * Same as vanilla sprint-swimming, but in air: the game treats the player as in water for this
-	 * tick, so normal water movement applies. Returns true while swimming.
+	 * While Air Swim is on, the game treats the salmon as being in water for this tick, so all the
+	 * normal water movement applies: sprint to swim, sink slowly, hold jump to rise.
 	 */
-	private static boolean airSwim(LivingEntity entity) {
-		if (!(entity instanceof Player) || !entity.m_20142_() || entity.m_20159_()) // isSprinting, isPassenger
-			return false;
-		entity.m_20282_(true);   // setSwimming
+	private static void swimInAir(LivingEntity entity) {
 		entity.f_19798_ = true;  // wasTouchingWater
-		entity.f_19800_ = true;  // wasEyeInWater, lets the client keep sprint-swimming
+		entity.f_19800_ = true;  // wasEyeInWater, lets the client start and keep sprint-swimming
 		entity.f_19789_ = 0.0F;  // fallDistance
+		Vec3 motion = entity.m_20184_(); // getDeltaMovement
+		double lift = 0.0D;
 		// Vanilla only swims upward while there is water above you. Do the same lift in air.
 		double lookY = -Math.sin(Math.toRadians(entity.m_146909_())); // getXRot
-		if (lookY > 0.0D) {
-			Vec3 motion = entity.m_20184_(); // getDeltaMovement
-			entity.m_20256_(motion.m_82520_(0.0D, (lookY - motion.f_82480_) * 0.06D, 0.0D)); // setDeltaMovement(add)
-		}
-		return true;
+		if (entity.m_20142_() && lookY > 0.0D) // isSprinting
+			lift += (lookY - motion.f_82480_) * 0.06D;
+		// Vanilla "jump in water" (swim up) only works with real water. Same push here.
+		if (entity.f_20899_) // jumping
+			lift += 0.04D;
+		if (lift != 0.0D)
+			entity.m_20256_(motion.m_82520_(0.0D, lift, 0.0D)); // setDeltaMovement(add)
 	}
 
 	/** A power type with no settings. Its only job is to mark the player. */
@@ -178,7 +184,7 @@ public class SalmonOrigin {
 
 		@Override
 		public boolean shouldRender(ConfiguredPower<WaterMeterConfiguration, ?> configuration, Entity player) {
-			return player.m_20146_() < MAX_WATER;
+			return false; // SalmonClient draws the bar in the air bubbles' spot instead.
 		}
 	}
 }

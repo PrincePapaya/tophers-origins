@@ -7,10 +7,10 @@
     "conditions": [
       {
         "type": "origins:power_active",
-        "power": "salmon:air_swim_toggle"
+        "power": "salmon:air_swim"
       },
       {
-        "type": "origins:swimming"
+        "type": "origins:sprinting"
       },
       {
         "type": "origins:fluid_height",
