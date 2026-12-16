@@ -19,7 +19,6 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.common.ForgeMod;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.extensions.IForgeEntity;
-import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingBreatheEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -44,8 +43,8 @@ import net.minecraftforge.registries.RegistryObject;
  * being in water, so normal swimming movement applies.
  *
  * LivingBreatheEvent runs once per tick per living entity, after water and swimming state update
- * and before movement. It handles swim behavior and server Water changes; the client sync is sent
- * at the end of the player tick. Non-players return immediately.
+ * and before movement. It handles swim behavior and server Water changes (WaterMeter); Minecraft
+ * syncs the air value to the player by itself. Non-players return immediately.
  *
  * NOTE: there is no ForgeGradle build, so the small helpers at the bottom translate readable
  * Minecraft names to their SRG (runtime) names.
@@ -73,8 +72,6 @@ public class SalmonOrigin {
 		double waterDrainRemainder;
 		/** Ticks at zero Water before the next drowning hit. */
 		int drownTicks;
-		/** Last Water value sent to the client. */
-		int lastSentWater = -1;
 	}
 	private static final Map<Entity, State> STATES = Collections.synchronizedMap(new WeakHashMap<>());
 
@@ -91,15 +88,8 @@ public class SalmonOrigin {
 		CHANNEL.registerMessage(0, StartSwim.class, (msg, buf) -> {}, buf -> new StartSwim(), (msg, ctx) -> handleSwimPacket(ctx, true));
 		CHANNEL.registerMessage(1, StopSwim.class, (msg, buf) -> {}, buf -> new StopSwim(), (msg, ctx) -> handleSwimPacket(ctx, false));
 		MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, LivingBreatheEvent.class, SalmonOrigin::onBreathe);
-		MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, TickEvent.PlayerTickEvent.class, SalmonOrigin::onPlayerTick);
 		if (FMLEnvironment.dist == Dist.CLIENT)
 			SalmonClient.init(modBus);
-	}
-
-	private static void onPlayerTick(TickEvent.PlayerTickEvent event) {
-		State state = STATES.get(event.player);
-		if (state != null)
-			WaterMeter.syncAfterTick(event, state);
 	}
 
 	static boolean inWater(Entity entity) {
@@ -156,10 +146,11 @@ public class SalmonOrigin {
 				if (FMLEnvironment.dist == Dist.CLIENT)
 					SalmonClient.swirl(player);
 			}
+			event.setCanBreathe(true);
+			event.setCanRefillAir(false);
+			return;
 		}
-		WaterMeter.update(player, water, state, event, inWater,
-				server && powers.hasPower(FREE_REFILL.get()),
-				server && powers.hasPower(LAND_BREATHING.get()), airSwimming);
+		WaterMeter.update(player, water, state, event, powers, inWater, airSwimming);
 	}
 
 	/** Treat the player as in water for this tick: sprint to swim, hold jump to rise. */

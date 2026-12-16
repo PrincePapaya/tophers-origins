@@ -4,7 +4,7 @@ A small, fast fish that breathes underwater and slowly runs out of air on land.
 
 | Power | What it does |
 | --- | --- |
-| Gills | Breathe with Water instead of air (no bubbles). Water drains on land (full meter = 10 s), refills in water (1 s). At 0 you take 1 heart of drowning damage every half second, counted from when you run out. Water Breathing or Conduit Power stop the drain. |
+| Gills | Breathe with Water instead of air (no bubbles). Water drains on land and refills in water (rates and capacity are at the top of `WaterMeter.java`). At 0 you take 1 heart of drowning damage every half second, counted from when you run out. Water Breathing or Conduit Power stop the drain. |
 | Fast Swimmer | Swim faster. |
 | Crawler | Always crawls out of water, but jumps full height and can sprint while crawling (hold sprint). |
 | Tiny | About 0.8 blocks tall and 0.27 wide (uses Pehkui). |
@@ -19,7 +19,7 @@ Put the jar in the `mods` folder on the server and on every client.
 - `dist/` – the built mod jar.
 - `src/main/resources/data/salmon/` – the origin and power JSON files.
 - `src/main/java/com/topher/salmon/` – Java code. Water is stored in the vanilla air value so it syncs
-  smoothly; tuning numbers are at the top of `SalmonOrigin.java`. `SalmonClient.java` hides the bubbles.
+  smoothly; Water tuning numbers are at the top of `WaterMeter.java`. `SalmonClient.java` hides the bubbles.
   Minecraft methods are called by SRG names (see `stubs/net/minecraft/world/entity/Entity.java`), and
   `META-INF/accesstransformer.cfg` opens a few fields and one particle method.
 - `stubs/` – compile-only stand-ins for Forge/Apoli classes, used by `build.sh`.
