@@ -46,8 +46,8 @@ import net.minecraftforge.registries.RegistryObject;
  * living entity on each side, right after it has updated water and swimming state and before the
  * entity moves. Non-players return on the first line.
  *
- * NOTE: there is no ForgeGradle build. Minecraft members are called by their SRG (runtime) names,
- * e.g. m_20146_ = getAirSupply. See the comments next to each call and stubs/.../Entity.java.
+ * NOTE: there is no ForgeGradle build, so the small helpers at the bottom translate readable
+ * Minecraft names to their SRG (runtime) names.
  */
 @Mod(SalmonOrigin.MOD_ID)
 public class SalmonOrigin {
@@ -122,8 +122,8 @@ public class SalmonOrigin {
 			return;
 		}
 
-		int water = player.m_20146_();          // getAirSupply
-		boolean onGround = player.m_20096_();   // onGround
+		int water = getAirSupply(player);
+		boolean onGround = isOnGround(player);
 		boolean inWater = inWater(player);
 		State state = state(player);
 
@@ -143,7 +143,7 @@ public class SalmonOrigin {
 		if (player.getForcedPose() != pose)
 			player.setForcedPose(pose);
 		if (airSwimming) {
-			player.m_20282_(true);              // setSwimming
+			setSwimming(player, true);
 			swimInAir(player);
 		}
 
@@ -153,8 +153,8 @@ public class SalmonOrigin {
 			if (inWater || airSwimming)
 				hover(player);
 			if (airSwimming) {
-				player.m_6858_(true);           // setSprinting: swim speed, not crawl speed.
-				                                // Vanilla turns it off again if you aren't moving forward.
+				// Swim speed, not crawl speed. Vanilla turns it off without forward movement.
+				setSprinting(player, true);
 				if (FMLEnvironment.dist == Dist.CLIENT)
 					SalmonClient.swirl(player);
 			}
@@ -179,7 +179,7 @@ public class SalmonOrigin {
 			// moment Water runs out. If another hit made the player briefly invulnerable, wait
 			// for that to end instead of losing the hit.
 			if (breathing && water + change <= 0) {
-				if (++state.drownTicks >= DROWN_INTERVAL && player.f_19802_ <= 10) { // invulnerableTime
+				if (++state.drownTicks >= DROWN_INTERVAL && invulnerabilityTicks(player) <= 10) {
 					drown = true;
 					state.drownTicks = 0;
 				}
@@ -200,16 +200,16 @@ public class SalmonOrigin {
 
 	/** Treat the player as in water for this tick: sprint to swim, hold jump to rise. */
 	private static void swimInAir(Player player) {
-		player.f_19798_ = true;  // wasTouchingWater
-		player.f_19800_ = true;  // wasEyeInWater, lets the client keep sprint-swimming
-		player.f_19789_ = 0.0F;  // fallDistance
-		Vec3 motion = player.m_20184_();                              // getDeltaMovement
-		double lift = player.f_20899_ ? 0.04D : 0.0D;                 // jumping: vanilla "swim up"
-		double lookY = -Math.sin(Math.toRadians(player.m_146909_())); // getXRot
-		if (lookY > 0.0D && player.m_20142_())                         // isSprinting: swim toward where you look
-			lift += (lookY - motion.f_82480_) * 0.06D;
+		setWasTouchingWater(player, true);
+		setWasEyeInWater(player, true);
+		clearFallDistance(player);
+		Vec3 motion = getDeltaMovement(player);
+		double lift = isJumping(player) ? 0.04D : 0.0D;
+		double lookY = -Math.sin(Math.toRadians(getViewPitch(player)));
+		if (lookY > 0.0D && isSprinting(player))
+			lift += (lookY - getVerticalComponent(motion)) * 0.06D;
 		if (lift != 0.0D)
-			player.m_20256_(motion.m_82520_(0.0D, lift, 0.0D));       // setDeltaMovement(add)
+			setDeltaMovement(player, addMovement(motion, 0.0D, lift, 0.0D));
 	}
 
 	/**
@@ -217,12 +217,12 @@ public class SalmonOrigin {
 	 * move you up and down as normal. A fast fall into water is slowed over a few ticks.
 	 */
 	private static void hover(Player player) {
-		if (player.m_20142_() || player.f_20899_ || player.m_6144_()) // isSprinting, jumping, isShiftKeyDown
+		if (isSprinting(player) || isJumping(player) || isShiftKeyDown(player))
 			return;
-		Vec3 motion = player.m_20184_();                              // getDeltaMovement
-		double y = motion.f_82480_;
+		Vec3 motion = getDeltaMovement(player);
+		double y = getVerticalComponent(motion);
 		if (y < 0.0D)
-			player.m_20256_(new Vec3(motion.f_82479_, y < -0.1D ? y * 0.5D : 0.0D, motion.f_82481_)); // setDeltaMovement
+			setDeltaMovement(player, new Vec3(getXComponent(motion), y < -0.1D ? y * 0.5D : 0.0D, getZComponent(motion)));
 	}
 
 	/** Sent by the client when swim mode starts (double jump, or swimming in water). */
@@ -235,7 +235,7 @@ public class SalmonOrigin {
 		ServerPlayer player = context.getSender();
 		context.enqueueWork(() -> {
 			if (player != null && IPowerContainer.hasPower(player, WATER_BREATHER.get()))
-				state(player).swimMode = start && player.m_20146_() > 0;
+				state(player).swimMode = start && getAirSupply(player) > 0;
 		});
 		context.setPacketHandled(true);
 	}
@@ -253,5 +253,77 @@ public class SalmonOrigin {
 		public boolean isActive(ConfiguredPower<NoConfiguration, ?> configuration, Entity entity) {
 			return !inWater(entity) && super.isActive(configuration, entity);
 		}
+	}
+
+	private static int getAirSupply(Player player) {
+		return player.m_20146_();
+	}
+
+	private static boolean isOnGround(Player player) {
+		return player.m_20096_();
+	}
+
+	private static void setSwimming(Player player, boolean swimming) {
+		player.m_20282_(swimming);
+	}
+
+	private static void setSprinting(Player player, boolean sprinting) {
+		player.m_6858_(sprinting);
+	}
+
+	private static int invulnerabilityTicks(Player player) {
+		return player.f_19802_;
+	}
+
+	private static void setWasTouchingWater(Player player, boolean touchingWater) {
+		player.f_19798_ = touchingWater;
+	}
+
+	private static void setWasEyeInWater(Player player, boolean eyeInWater) {
+		player.f_19800_ = eyeInWater;
+	}
+
+	private static void clearFallDistance(Player player) {
+		player.f_19789_ = 0.0F;
+	}
+
+	private static Vec3 getDeltaMovement(Player player) {
+		return player.m_20184_();
+	}
+
+	private static void setDeltaMovement(Player player, Vec3 movement) {
+		player.m_20256_(movement);
+	}
+
+	private static boolean isJumping(Player player) {
+		return player.f_20899_;
+	}
+
+	private static float getViewPitch(Player player) {
+		return player.m_146909_();
+	}
+
+	private static boolean isSprinting(Player player) {
+		return player.m_20142_();
+	}
+
+	private static boolean isShiftKeyDown(Player player) {
+		return player.m_6144_();
+	}
+
+	private static double getXComponent(Vec3 vector) {
+		return vector.f_82479_;
+	}
+
+	private static double getVerticalComponent(Vec3 vector) {
+		return vector.f_82480_;
+	}
+
+	private static double getZComponent(Vec3 vector) {
+		return vector.f_82481_;
+	}
+
+	private static Vec3 addMovement(Vec3 vector, double x, double y, double z) {
+		return vector.m_82520_(x, y, z);
 	}
 }

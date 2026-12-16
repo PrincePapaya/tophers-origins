@@ -46,9 +46,6 @@ public final class SalmonClient {
 	/** Jump was released while airborne, so the next press is a double jump. */
 	private static boolean jumpArmed = false;
 	private static ParticleOptions drop;
-	/** Water as drawn on the bar: glides toward the real value so the bar moves smoothly. */
-	private static double shownWater = SalmonOrigin.MAX_WATER;
-	private static long lastFrame = 0L;
 
 	private SalmonClient() {}
 
@@ -61,7 +58,6 @@ public final class SalmonClient {
 		MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, MovementInputUpdateEvent.class, SalmonClient::onMovementInput);
 		MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, ClientPlayerNetworkEvent.LoggingOut.class, e -> {
 			salmon = null;
-			shownWater = SalmonOrigin.MAX_WATER;
 		});
 	}
 
@@ -165,19 +161,11 @@ public final class SalmonClient {
 		if (player == null)
 			return;
 		int water = Math.max(0, player.m_20146_()); // getAirSupply
-		// The server sends Water in uneven steps (1-2 units a tick, sometimes two ticks at once).
-		// Easing toward it over ~0.1 s turns those steps into a steady glide.
-		long now = System.nanoTime();
-		double seconds = lastFrame == 0L ? 1.0D : Math.min(1.0D, (now - lastFrame) / 1.0E9D);
-		lastFrame = now;
-		shownWater += (water - shownWater) * (1.0D - Math.exp(-seconds / 0.1D));
-		if (water >= SalmonOrigin.MAX_WATER && shownWater > SalmonOrigin.MAX_WATER - 1) {
-			shownWater = SalmonOrigin.MAX_WATER;
+		if (water >= SalmonOrigin.MAX_WATER)
 			return;
-		}
 		int barX = width / 2 + 91 - 71;
 		int top = height - gui.rightHeight;
-		int fill = (int) Math.round(shownWater * 71.0D / SalmonOrigin.MAX_WATER);
+		int fill = (int) Math.round(water * 71.0D / SalmonOrigin.MAX_WATER);
 		graphics.m_280218_(BAR_TEXTURE, barX, top + 2, 0, 0, 71, 5);       // blit: background
 		graphics.m_280218_(BAR_TEXTURE, barX, top, 0, BAR_V, fill, 8);     // fill
 		graphics.m_280218_(BAR_TEXTURE, barX - 10, top, 73, BAR_V, 8, 8);  // water drop icon
