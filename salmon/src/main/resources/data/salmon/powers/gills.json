@@ -1,5 +1,5 @@
 {
-  "type": "salmon:breathe_underwater",
+  "type": "salmon:breathe_with_water",
   "name": "Gills",
-  "description": "You can breathe underwater, but suffocate on land."
+  "description": "You breathe with your Water instead of air. It drains on land and refills in water. When it runs out, you suffocate."
 }

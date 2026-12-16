@@ -1,13 +1,20 @@
 {
-  "type": "salmon:suffocate_in_air",
+  "type": "origins:action_over_time",
   "hidden": true,
+  "interval": 2,
   "condition": {
     "type": "origins:and",
     "conditions": [
+      { "type": "origins:fluid_height", "fluid": "minecraft:water", "comparison": "==", "compare_to": 0 },
       { "type": "origins:status_effect", "effect": "minecraft:water_breathing", "inverted": true },
       { "type": "origins:status_effect", "effect": "minecraft:conduit_power", "inverted": true },
       { "type": "origins:gamemode", "gamemode": "creative", "inverted": true },
       { "type": "origins:gamemode", "gamemode": "spectator", "inverted": true }
     ]
+  },
+  "entity_action": {
+    "type": "origins:change_resource",
+    "resource": "salmon:water",
+    "change": -1
   }
 }

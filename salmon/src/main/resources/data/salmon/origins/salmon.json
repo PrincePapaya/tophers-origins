@@ -8,7 +8,8 @@
   "order": 100,
   "powers": [
     "salmon:gills",
-    "salmon:suffocate_in_air",
+    "salmon:breathing",
+    "salmon:dry_out",
     "salmon:fast_swimmer",
     "salmon:tiny",
     "salmon:tiny_reset",

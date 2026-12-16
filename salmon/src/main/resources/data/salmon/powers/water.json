@@ -1,7 +1,7 @@
 {
   "type": "origins:resource",
   "name": "Water",
-  "description": "Your stored water. It refills while you are in water.",
+  "description": "Your water supply. You breathe it on land and spend it to swim through the air. It refills while you are in water.",
   "min": 0,
   "max": 100,
   "start_value": 100,
