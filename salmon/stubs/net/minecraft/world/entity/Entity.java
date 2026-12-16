@@ -1,2 +1,16 @@
 package net.minecraft.world.entity;
-public abstract class Entity implements net.minecraftforge.common.extensions.IForgeEntity {}
+/** Only the members Salmon uses, under their SRG (runtime) names. */
+public abstract class Entity implements net.minecraftforge.common.extensions.IForgeEntity {
+  /** tickCount */ public int f_19797_;
+  /** wasTouchingWater (made public by accesstransformer.cfg) */ public boolean f_19798_;
+  /** wasEyeInWater (made public by accesstransformer.cfg) */ public boolean f_19800_;
+  /** fallDistance */ public float f_19789_;
+  /** getAirSupply */ public int m_20146_() { return 0; }
+  /** isSwimming */ public boolean m_6069_() { return false; }
+  /** setSwimming */ public void m_20282_(boolean b) {}
+  /** isSprinting */ public boolean m_20142_() { return false; }
+  /** isPassenger */ public boolean m_20159_() { return false; }
+  /** getDeltaMovement */ public net.minecraft.world.phys.Vec3 m_20184_() { return null; }
+  /** setDeltaMovement */ public void m_20256_(net.minecraft.world.phys.Vec3 v) {}
+  /** getXRot */ public float m_146909_() { return 0; }
+}

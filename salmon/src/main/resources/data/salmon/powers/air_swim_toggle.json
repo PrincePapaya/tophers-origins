@@ -1,7 +1,7 @@
 {
   "type": "origins:toggle",
   "name": "Air Swim",
-  "description": "Press your primary ability key to toggle. While it's on, sprint out of water to swim through the air, using up your Water and leaving a trail of water behind you.",
+  "description": "Press your primary ability key to toggle. While it's on, sprint out of water to swim through the air just like you swim in water. It uses up your Water quickly and leaves a trail of water behind you.",
   "active_by_default": false,
   "retain_state": true,
   "key": {

@@ -1,54 +1,173 @@
 package com.topher.salmon;
 
+import com.mojang.serialization.Codec;
+import io.github.apace100.apoli.util.HudRender;
+import io.github.edwinmindcraft.apoli.api.IDynamicFeatureConfiguration;
 import io.github.edwinmindcraft.apoli.api.component.IPowerContainer;
 import io.github.edwinmindcraft.apoli.api.configuration.NoConfiguration;
+import io.github.edwinmindcraft.apoli.api.power.IHudRenderedPower;
+import io.github.edwinmindcraft.apoli.api.power.configuration.ConfiguredPower;
 import io.github.edwinmindcraft.apoli.api.power.factory.PowerFactory;
 import io.github.edwinmindcraft.apoli.api.registry.ApoliRegistries;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.common.ForgeMod;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.common.extensions.IForgeEntity;
 import net.minecraftforge.event.entity.living.LivingBreatheEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.minecraftforge.fml.loading.FMLEnvironment;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.RegistryObject;
 
 /**
  * Salmon origin.
  *
- * A salmon breathes with its Water meter (the salmon:water resource in the data files)
- * instead of vanilla air. This class only switches vanilla air off for anyone with the
- * salmon:breathe_with_water power: their air stays full everywhere, so the bubble bar
- * never shows. Draining Water on land and the damage when it runs out are done in JSON
- * (powers/breathing.json and powers/dry_out.json).
+ * The salmon's Water is stored in the vanilla air value (0-300). Minecraft already sends that value
+ * to the player every tick and both sides run this same code, so the Water meter moves smoothly.
+ * The vanilla bubble bar is hidden (see SalmonClient) and the Water meter is drawn by Apoli
+ * through the salmon:water_meter power.
+ *
+ * NOTE: there is no ForgeGradle build here. Minecraft members are called by their SRG (runtime)
+ * names, e.g. m_20146_ = getAirSupply. The names are listed in stubs/.../Entity.java.
  */
 @Mod(SalmonOrigin.MOD_ID)
 public class SalmonOrigin {
 	public static final String MOD_ID = "salmon";
 
+	// ---- Tuning (air units: 300 = full meter, 20 ticks = 1 second) ----
+	public static final int MAX_WATER = 300;
+	/** Water gained per tick while touching water. 3 = full in 5 seconds. */
+	public static final int REFILL_PER_TICK = 3;
+	/** Water lost per 2 ticks to breathing on land. 3 = 1.5 per tick = full meter lasts 10 seconds. */
+	public static final int BREATH_PER_2_TICKS = 3;
+	/** Extra water lost per tick while swimming through the air. Total with breathing: ~3.3 seconds. */
+	public static final int AIR_SWIM_PER_TICK = 3;
+	/** Ticks between drowning hits when out of water (2 damage = 1 heart each). 10 = 2 hearts per second. */
+	public static final int DROWN_INTERVAL = 10;
+
 	public static final DeferredRegister<PowerFactory<?>> POWER_FACTORIES =
 			DeferredRegister.create(ApoliRegistries.POWER_FACTORY_KEY, MOD_ID);
 
-	public static final RegistryObject<MarkerPower> BREATHE_WITH_WATER =
-			POWER_FACTORIES.register("breathe_with_water", MarkerPower::new);
+	/** Marks the player as a salmon: air becomes Water. */
+	public static final RegistryObject<MarkerPower> WATER_BREATHER =
+			POWER_FACTORIES.register("water_breather", MarkerPower::new);
+	/** While active (use a JSON condition), Water drains on land. */
+	public static final RegistryObject<MarkerPower> LAND_BREATHING =
+			POWER_FACTORIES.register("land_breathing", MarkerPower::new);
+	/** While active (use a JSON condition), sprinting out of water swims through the air. */
+	public static final RegistryObject<MarkerPower> AIR_SWIM =
+			POWER_FACTORIES.register("air_swim", MarkerPower::new);
+	/** Draws the Water meter on the HUD. */
+	public static final RegistryObject<WaterMeterPower> WATER_METER =
+			POWER_FACTORIES.register("water_meter", WaterMeterPower::new);
 
 	public SalmonOrigin() {
 		POWER_FACTORIES.register(FMLJavaModLoadingContext.get().getModEventBus());
 		MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, LivingBreatheEvent.class, SalmonOrigin::onBreathe);
+		if (FMLEnvironment.dist == Dist.CLIENT)
+			SalmonClient.init();
 	}
 
+	/**
+	 * Fired once per tick for every living entity on both client and server, after vanilla has
+	 * updated its water and swimming state and before the entity moves.
+	 */
 	private static void onBreathe(LivingBreatheEvent event) {
 		LivingEntity entity = event.getEntity();
-		if (IPowerContainer.hasPower(entity, BREATHE_WITH_WATER.get())) {
-			event.setCanBreathe(true);
-			event.setCanRefillAir(true);
+		if (!IPowerContainer.hasPower(entity, WATER_BREATHER.get()))
+			return;
+		if (FMLEnvironment.dist == Dist.CLIENT && !(entity instanceof ServerPlayer))
+			SalmonClient.seen(entity);
+
+		int water = entity.m_20146_(); // getAirSupply
+		int tick = entity.f_19797_;    // tickCount
+		boolean inWater = ((IForgeEntity) entity).isInFluidType(ForgeMod.WATER_TYPE.get());
+		int change = 0;
+		boolean drown = false;
+
+		if (inWater) {
+			change += REFILL_PER_TICK;
+		} else {
+			if (IPowerContainer.hasPower(entity, AIR_SWIM.get()) && water > 0 && airSwim(entity))
+				change -= AIR_SWIM_PER_TICK;
+			if (IPowerContainer.hasPower(entity, LAND_BREATHING.get())) {
+				change -= (tick % 2 == 0) ? BREATH_PER_2_TICKS / 2 + BREATH_PER_2_TICKS % 2 : BREATH_PER_2_TICKS / 2;
+				drown = water + change <= 0 && tick % DROWN_INTERVAL == 0;
+			}
 		}
+
+		int target = Math.max(0, Math.min(MAX_WATER, water + change));
+		if (drown)
+			target = -20; // Forge then deals drowning damage and resets to 0.
+
+		// We own the air value: vanilla must not refill or drain it on its own.
+		if (target == water) {
+			event.setCanBreathe(true);
+			event.setCanRefillAir(false);
+		} else {
+			event.setCanBreathe(false);
+			event.setConsumeAirAmount(water - target); // negative = refill
+		}
+	}
+
+	/**
+	 * Same as vanilla sprint-swimming, but in air: the game treats the player as in water for this
+	 * tick, so normal water movement applies. Returns true while swimming.
+	 */
+	private static boolean airSwim(LivingEntity entity) {
+		if (!(entity instanceof Player) || !entity.m_20142_() || entity.m_20159_()) // isSprinting, isPassenger
+			return false;
+		entity.m_20282_(true);   // setSwimming
+		entity.f_19798_ = true;  // wasTouchingWater
+		entity.f_19800_ = true;  // wasEyeInWater, lets the client keep sprint-swimming
+		entity.f_19789_ = 0.0F;  // fallDistance
+		// Vanilla only swims upward while there is water above you. Do the same lift in air.
+		double lookY = -Math.sin(Math.toRadians(entity.m_146909_())); // getXRot
+		if (lookY > 0.0D) {
+			Vec3 motion = entity.m_20184_(); // getDeltaMovement
+			entity.m_20256_(motion.m_82520_(0.0D, (lookY - motion.f_82480_) * 0.06D, 0.0D)); // setDeltaMovement(add)
+		}
+		return true;
 	}
 
 	/** A power type with no settings. Its only job is to mark the player. */
 	public static class MarkerPower extends PowerFactory<NoConfiguration> {
 		public MarkerPower() {
 			super(NoConfiguration.CODEC);
+		}
+	}
+
+	public record WaterMeterConfiguration(HudRender hudRender) implements IDynamicFeatureConfiguration {
+		public static final Codec<WaterMeterConfiguration> CODEC =
+				HudRender.CODEC.fieldOf("hud_render").xmap(WaterMeterConfiguration::new, WaterMeterConfiguration::hudRender).codec();
+	}
+
+	/** Shows the Water (vanilla air) as an Apoli resource-style bar while it is not full. */
+	public static class WaterMeterPower extends PowerFactory<WaterMeterConfiguration> implements IHudRenderedPower<WaterMeterConfiguration> {
+		public WaterMeterPower() {
+			super(WaterMeterConfiguration.CODEC);
+		}
+
+		@Override
+		public HudRender getRenderSettings(ConfiguredPower<WaterMeterConfiguration, ?> configuration, Entity player) {
+			return configuration.getConfiguration().hudRender();
+		}
+
+		@Override
+		public float getFill(ConfiguredPower<WaterMeterConfiguration, ?> configuration, Entity player) {
+			return Math.max(0, Math.min(MAX_WATER, player.m_20146_())) / (float) MAX_WATER;
+		}
+
+		@Override
+		public boolean shouldRender(ConfiguredPower<WaterMeterConfiguration, ?> configuration, Entity player) {
+			return player.m_20146_() < MAX_WATER;
 		}
 	}
 }

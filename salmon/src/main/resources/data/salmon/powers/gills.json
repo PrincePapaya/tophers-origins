@@ -1,5 +1,5 @@
 {
-  "type": "salmon:breathe_with_water",
+  "type": "salmon:water_breather",
   "name": "Gills",
-  "description": "You breathe with your Water instead of air. It drains on land and refills in water. When it runs out, you suffocate."
+  "description": "You breathe with your Water instead of air. It drains on land and refills in water. When it runs out, you drown fast."
 }

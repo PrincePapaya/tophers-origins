@@ -1,18 +1,9 @@
 {
-  "type": "origins:resource",
+  "type": "salmon:water_meter",
   "name": "Water",
-  "description": "Your water supply. You breathe it on land and spend it to swim through the air. It refills while you are in water.",
-  "min": 0,
-  "max": 100,
-  "start_value": 100,
+  "description": "Your water supply. You breathe it on land and spend it to swim through the air. It refills in water.",
   "hud_render": {
     "should_render": true,
-    "bar_index": 1,
-    "condition": {
-      "type": "origins:resource",
-      "resource": "salmon:water",
-      "comparison": "<",
-      "compare_to": 100
-    }
+    "bar_index": 1
   }
 }
