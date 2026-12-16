@@ -57,8 +57,8 @@ import net.minecraftforge.registries.RegistryObject;
 public class SalmonOrigin {
 	public static final String MOD_ID = "salmon";
 
-	// ---- Tuning (air units: 300 = full meter, 20 ticks = 1 second) ----
-	public static final int MAX_WATER = 300;
+	// ---- Tuning (air units: 100 = full meter, 20 ticks = 1 second) ----
+	public static final int MAX_WATER = 100;
 	/** DATA_AIR_SUPPLY_ID's metadata index in Minecraft 1.20.1. */
 	private static final int AIR_SUPPLY_DATA_ID = 1;
 	/** Water gained per tick in water (or in creative). 15 = full in 1 second. */
