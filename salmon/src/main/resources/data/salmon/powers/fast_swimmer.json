@@ -1,7 +1,7 @@
 {
   "type": "origins:modify_swim_speed",
   "name": "Fast Swimmer",
-  "description": "You dart through the water much faster than other creatures.",
+  "description": "You have fishy salmon fins.",
   "modifier": {
     "operation": "addition",
     "value": 0.04
