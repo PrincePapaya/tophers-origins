@@ -1,9 +1,5 @@
 {
-  "type": "salmon:water_meter",
+  "type": "origins:simple",
   "name": "Water",
-  "description": "Your water supply. You breathe it on land and spend it to swim through the air. It refills in water.",
-  "hud_render": {
-    "should_render": false,
-    "bar_index": 1
-  }
+  "description": "Your water supply, shown where your air bubbles would be. You breathe it on land and spend it to swim through the air. It refills in water, and always in creative."
 }

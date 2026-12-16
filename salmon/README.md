@@ -8,7 +8,7 @@ A small, fast fish that breathes underwater and slowly runs out of air on land.
 | Fast Swimmer | Swim faster. |
 | Tiny | About 0.8 blocks tall and 0.27 wide (uses Pehkui). |
 | Fragile | 7 hearts. |
-| Water / Air Swim | One Water bar, shown where the air bubbles normally are. Out of water you always move like in water: sprint to swim, hold jump to rise. Swimming above the ground costs extra Water, shows a blue screen edge and a swirl of water around you. |
+| Water / Air Swim | One Water bar, shown where the air bubbles normally are; refills in water, and anywhere in creative. Double jump out of water to air swim (normal water movement: sprint to swim, hold jump to rise) until you land, touch water or run out. Air swimming costs extra Water, tints the screen edges blue and swirls water around you. |
 
 ## Requirements
 Minecraft 1.20.1, Forge 47.1.43 or newer, Origins (Forge), Pehkui.

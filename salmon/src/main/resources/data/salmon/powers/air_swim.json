@@ -1,5 +1,5 @@
 {
   "type": "salmon:air_swim",
   "name": "Air Swim",
-  "description": "Out of water you move through the air just like you swim in water: sprint to swim, hold jump to rise. Swimming above the ground uses up your Water quickly and leaves a trail of water behind you."
+  "description": "Double jump out of water to swim through the air just like you swim in water: sprint to swim, hold jump to rise. It lasts until you land or touch water, and uses up your Water quickly."
 }
