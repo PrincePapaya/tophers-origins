@@ -6,10 +6,6 @@
     "type": "origins:and",
     "conditions": [
       {
-        "type": "origins:power_active",
-        "power": "salmon:air_swim"
-      },
-      {
         "type": "origins:sprinting"
       },
       {
@@ -17,6 +13,10 @@
         "fluid": "minecraft:water",
         "comparison": "==",
         "compare_to": 0
+      },
+      {
+        "type": "origins:on_block",
+        "inverted": true
       }
     ]
   },

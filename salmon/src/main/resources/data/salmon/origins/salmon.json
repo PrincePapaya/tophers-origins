@@ -4,7 +4,7 @@
   "icon": {
     "item": "minecraft:salmon"
   },
-  "impact": 2,
+  "impact": 3,
   "order": 100,
   "powers": [
     "salmon:gills",
@@ -14,7 +14,6 @@
     "salmon:tiny",
     "salmon:tiny_reset",
     "salmon:fragile",
-    "salmon:air_swim_toggle",
     "salmon:air_swim",
     "salmon:air_swim_trail",
     "salmon:air_swim_vignette"

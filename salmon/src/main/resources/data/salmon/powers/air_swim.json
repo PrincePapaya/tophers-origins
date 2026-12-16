@@ -1,8 +1,5 @@
 {
   "type": "salmon:air_swim",
-  "hidden": true,
-  "condition": {
-    "type": "origins:power_active",
-    "power": "salmon:air_swim_toggle"
-  }
+  "name": "Air Swim",
+  "description": "Out of water you move through the air just like you swim in water: sprint to swim, hold jump to rise. Swimming above the ground uses up your Water quickly and leaves a trail of water behind you."
 }

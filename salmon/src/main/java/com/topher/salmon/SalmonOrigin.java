@@ -47,7 +47,7 @@ public class SalmonOrigin {
 	public static final int REFILL_PER_TICK = 3;
 	/** Water lost per 2 ticks to breathing on land. 3 = 1.5 per tick = full meter lasts 10 seconds. */
 	public static final int BREATH_PER_2_TICKS = 3;
-	/** Extra water lost per tick while swimming through the air. Total with breathing: ~3.3 seconds. */
+	/** Extra water lost per tick while swimming through the air (off the ground). Total with breathing: ~3.3 seconds. */
 	public static final int AIR_SWIM_PER_TICK = 3;
 	/** Ticks between drowning hits when out of water (2 damage = 1 heart each). 10 = 2 hearts per second. */
 	public static final int DROWN_INTERVAL = 10;
@@ -61,7 +61,7 @@ public class SalmonOrigin {
 	/** While active (use a JSON condition), Water drains on land. */
 	public static final RegistryObject<MarkerPower> LAND_BREATHING =
 			POWER_FACTORIES.register("land_breathing", MarkerPower::new);
-	/** While active (use a JSON condition), sprinting out of water swims through the air. */
+	/** While active, the salmon moves through air the way it moves through water. */
 	public static final RegistryObject<MarkerPower> AIR_SWIM =
 			POWER_FACTORIES.register("air_swim", MarkerPower::new);
 	/** Draws the Water meter on the HUD. */
@@ -109,7 +109,7 @@ public class SalmonOrigin {
 		if (inWater) {
 			change = REFILL_PER_TICK;
 		} else {
-			if (airSwim)
+			if (airSwim && !entity.m_20096_()) // onGround: only costs Water while actually off the ground
 				change -= AIR_SWIM_PER_TICK;
 			if (IPowerContainer.hasPower(entity, LAND_BREATHING.get())) {
 				change -= (tick % 2 == 0) ? BREATH_PER_2_TICKS - BREATH_PER_2_TICKS / 2 : BREATH_PER_2_TICKS / 2;
@@ -134,7 +134,7 @@ public class SalmonOrigin {
 	}
 
 	/**
-	 * While Air Swim is on, the game treats the salmon as being in water for this tick, so all the
+	 * Out of water (with Water left), the game treats the salmon as being in water for this tick, so all the
 	 * normal water movement applies: sprint to swim, sink slowly, hold jump to rise.
 	 */
 	private static void swimInAir(LivingEntity entity) {
