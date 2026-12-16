@@ -26,3 +26,12 @@ Put the jar in the `mods` folder on the server and on every client.
 
 ## Building
 Run `./build.sh` (needs a Java 17+ JDK and `zip`). The jar lands in `dist/`.
+
+## Debugging the Water meter
+Run `/tag @s add salmon_debug` (as an operator) to see a live readout on the action bar: Water before and after
+each server tick, the current rate, how long the server tick took to come round (and the resulting TPS), and
+your state (in water, ground/air, air swimming, breathing, refilling). The same lines go to the server log
+(`logs/latest.log`, marked `[salmon]`). Turn it off with `/tag @s remove salmon_debug`.
+
+Water rates in `WaterMeter.java` are per game tick at 20 TPS, but they are applied by real time passed, so
+server lag doesn't change how fast the meter moves.

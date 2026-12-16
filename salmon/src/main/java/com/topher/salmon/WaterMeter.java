@@ -1,6 +1,7 @@
 package com.topher.salmon;
 
 import io.github.edwinmindcraft.apoli.api.component.IPowerContainer;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.event.entity.living.LivingBreatheEvent;
 
@@ -18,34 +19,54 @@ final class WaterMeter {
 
 	private WaterMeter() {}
 
+	/** Real time in one game tick at the normal 20 ticks per second. */
+	private static final double NANOS_PER_TICK = 50_000_000.0D;
+	/** Most game ticks of time counted for one update (after a pause or a big lag spike). */
+	private static final double MAX_TICKS_PER_UPDATE = 4.0D;
+	/** Players with this tag (/tag @s add salmon_debug) see a live Water readout. */
+	private static final String DEBUG_TAG = "salmon_debug";
+
 	/**
 	 * Server only. Minecraft already sends the air value to the player every tick it changes, so
 	 * no extra packet is needed. Powers are only checked when they matter (out of water).
+	 *
+	 * The rates above are per game tick at 20 ticks per second, but they are applied by real time
+	 * passed. A busy server runs fewer ticks per second, while your movement (done by your own
+	 * game) stays at full speed; counting ticks made the meter speed up and slow down with server
+	 * lag. Counting real time keeps it steady.
 	 */
 	static void update(Player player, int water, SalmonOrigin.State state, LivingBreatheEvent event,
-			IPowerContainer powers, boolean inWater, boolean airSwimming) {
+			IPowerContainer powers, boolean inWater, boolean onGround, boolean airSwimming) {
+		long now = System.nanoTime();
+		double ticks = state.lastUpdateNanos == 0L ? 1.0D
+				: Math.min(MAX_TICKS_PER_UPDATE, (now - state.lastUpdateNanos) / NANOS_PER_TICK);
+		state.lastUpdateNanos = now;
+
 		int target;
-		if (inWater || powers.hasPower(SalmonOrigin.FREE_REFILL.get())) {
-			state.waterDrainRemainder = 0.0D;
-			state.drownTicks = 0;
-			target = Math.min(CAPACITY, water + REFILL_PER_TICK);
+		boolean refilling = inWater || powers.hasPower(SalmonOrigin.FREE_REFILL.get());
+		boolean breathesOnLand = false;
+		double rate; // Water per game tick, + gains, - losses
+		if (refilling) {
+			if (state.waterDrainRemainder < 0.0D)
+				state.waterDrainRemainder = 0.0D;
+			state.drownTicks = 0.0D;
+			rate = REFILL_PER_TICK;
+			target = Math.min(CAPACITY, water + takeWhole(state, rate * ticks));
 		} else {
-			boolean breathesOnLand = powers.hasPower(SalmonOrigin.LAND_BREATHING.get());
-			double drain = (breathesOnLand ? BREATH_PER_TICK : 0.0D)
-					+ (airSwimming ? AIR_SWIM_PER_TICK : 0.0D);
-			state.waterDrainRemainder += drain;
-			int wholeDrain = (int) state.waterDrainRemainder;
-			state.waterDrainRemainder -= wholeDrain;
-			target = Math.max(0, Math.min(CAPACITY, water - wholeDrain));
+			if (state.waterDrainRemainder > 0.0D)
+				state.waterDrainRemainder = 0.0D;
+			breathesOnLand = powers.hasPower(SalmonOrigin.LAND_BREATHING.get());
+			rate = -((breathesOnLand ? BREATH_PER_TICK : 0.0D) + (airSwimming ? AIR_SWIM_PER_TICK : 0.0D));
+			target = Math.max(0, Math.min(CAPACITY, water + takeWhole(state, rate * ticks)));
 
 			if (breathesOnLand && target == 0) {
-				state.drownTicks++;
-				if (state.drownTicks >= DROWN_INTERVAL && player.f_19802_ <= 10) {
-					target = -20;
-					state.drownTicks = 0;
+				state.drownTicks += ticks;
+				if (state.drownTicks >= DROWN_INTERVAL && player.f_19802_ <= 10) { // invulnerableTime
+					target = -20; // Forge deals the drowning hit at -20 and resets to 0
+					state.drownTicks = 0.0D;
 				}
 			} else {
-				state.drownTicks = 0;
+				state.drownTicks = 0.0D;
 			}
 		}
 
@@ -56,5 +77,27 @@ final class WaterMeter {
 			event.setRefillAirAmount(change);
 		else if (change < 0)
 			event.setConsumeAirAmount(-change);
+
+		if (player.m_19880_().contains(DEBUG_TAG)) // getTags
+			debug(player, water, target, rate, ticks, inWater, onGround, airSwimming, breathesOnLand, refilling);
+	}
+
+	/** Adds Water to the remainder and takes out the whole units (rounding toward zero). */
+	private static int takeWhole(SalmonOrigin.State state, double amount) {
+		state.waterDrainRemainder += amount;
+		int whole = (int) state.waterDrainRemainder;
+		state.waterDrainRemainder -= whole;
+		return whole;
+	}
+
+	/** One line per tick, on the action bar and in the server log (logs/latest.log). */
+	private static void debug(Player player, int before, int after, double rate, double ticks, boolean inWater,
+			boolean onGround, boolean airSwimming, boolean breathesOnLand, boolean refilling) {
+		String line = String.format("Water %d -> %d | rate %+.1f/tick | %.0f ms since last tick (%.1f TPS) | %s%s%s%s%s",
+				before, after, rate, ticks * 50.0D, 20.0D / Math.max(ticks, 0.05D),
+				inWater ? "in water " : "", onGround ? "ground " : "air ", airSwimming ? "airswim " : "",
+				breathesOnLand ? "breathing " : "", refilling ? "refill" : "");
+		player.m_5661_(Component.m_237113_(line), true); // displayClientMessage(literal, action bar)
+		System.out.println("[salmon] " + player.f_19797_ + " " + line); // tickCount
 	}
 }

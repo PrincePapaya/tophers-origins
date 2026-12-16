@@ -68,10 +68,12 @@ public class SalmonOrigin {
 	static final class State {
 		/** Swimming, in water or in the air. */
 		boolean swimMode;
-		/** Fractional drain not yet representable by the integer air value. */
+		/** Fractional Water change not yet representable by the integer air value. */
 		double waterDrainRemainder;
-		/** Ticks at zero Water before the next drowning hit. */
-		int drownTicks;
+		/** Game ticks' worth of real time spent at zero Water since the last drowning hit. */
+		double drownTicks;
+		/** When the server last updated this player's Water (System.nanoTime), 0 = never. */
+		long lastUpdateNanos;
 	}
 	private static final Map<Entity, State> STATES = Collections.synchronizedMap(new WeakHashMap<>());
 
@@ -150,7 +152,7 @@ public class SalmonOrigin {
 			event.setCanRefillAir(false);
 			return;
 		}
-		WaterMeter.update(player, water, state, event, powers, inWater, airSwimming);
+		WaterMeter.update(player, water, state, event, powers, inWater, onGround, airSwimming);
 	}
 
 	/** Treat the player as in water for this tick: sprint to swim, hold jump to rise. */
