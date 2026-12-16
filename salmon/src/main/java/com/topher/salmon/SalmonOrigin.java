@@ -54,7 +54,7 @@ public class SalmonOrigin {
 	/** Air in one bubble of the HUD (vanilla: 300 air = 10 bubbles). */
 	private static final int AIR_PER_BUBBLE = 30;
 	/** How long one bubble lasts on land, in ticks (40 ticks = 2 seconds). */
-	private static final int TICKS_PER_BUBBLE = 40;
+	private static final int TICKS_PER_BUBBLE = 20;
 
 	private static final Map<LivingEntity, int[]> DRAIN_CLOCK = Collections.synchronizedMap(new WeakHashMap<>());
 
