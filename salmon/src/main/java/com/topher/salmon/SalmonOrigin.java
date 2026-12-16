@@ -110,17 +110,21 @@ public class SalmonOrigin {
 	private static void onBreathe(LivingBreatheEvent event) {
 		if (!(event.getEntity() instanceof Player player))
 			return;
-		if (!IPowerContainer.hasPower(player, WATER_BREATHER.get())) {
-			// No longer a salmon (origin changed): undo the forced crawl once.
+		boolean server = player instanceof ServerPlayer;
+		// One power-container lookup per tick, reused for every power check below.
+		IPowerContainer powers = IPowerContainer.get(player).orElse(null);
+		if (powers == null || !powers.hasPower(WATER_BREATHER.get())) {
+			// Not a salmon (or no longer one): undo the forced crawl once, forget the HUD player.
 			if (player.getForcedPose() == Pose.SWIMMING && STATES.remove(player) != null)
 				player.setForcedPose(null);
+			if (!server && FMLEnvironment.dist == Dist.CLIENT)
+				SalmonClient.forget(player);
 			return;
 		}
 
 		int water = player.m_20146_();          // getAirSupply
 		boolean onGround = player.m_20096_();   // onGround
 		boolean inWater = inWater(player);
-		boolean server = player instanceof ServerPlayer;
 		State state = state(player);
 
 		// Swim mode: the client decides (it owns movement) and tells the server; the server
@@ -135,7 +139,9 @@ public class SalmonOrigin {
 
 		// A fish out of water always crawls. Forcing the pose (instead of marking the player as
 		// swimming) keeps land movement normal: you can sprint, and jumps are full height.
-		player.setForcedPose(!inWater && !airSwimming ? Pose.SWIMMING : null);
+		Pose pose = !inWater && !airSwimming ? Pose.SWIMMING : null;
+		if (player.getForcedPose() != pose)
+			player.setForcedPose(pose);
 		if (airSwimming) {
 			player.m_20282_(true);              // setSwimming
 			swimInAir(player);
@@ -159,12 +165,12 @@ public class SalmonOrigin {
 
 		int change = 0;
 		boolean drown = false;
-		if (inWater || IPowerContainer.hasPower(player, FREE_REFILL.get())) {
+		if (inWater || powers.hasPower(FREE_REFILL.get())) {
 			change = REFILL_PER_TICK;
 			state.drainOwed = 0.0D;
 			state.drownTicks = 0;
 		} else {
-			boolean breathing = IPowerContainer.hasPower(player, LAND_BREATHING.get());
+			boolean breathing = powers.hasPower(LAND_BREATHING.get());
 			state.drainOwed += (breathing ? BREATH_PER_TICK : 0.0D) + (airSwimming ? AIR_SWIM_PER_TICK : 0.0D);
 			int whole = (int) state.drainOwed;
 			state.drainOwed -= whole;

@@ -1,6 +1,5 @@
 package com.topher.salmon;
 
-import io.github.edwinmindcraft.apoli.api.component.IPowerContainer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.particle.Particle;
@@ -38,7 +37,11 @@ public final class SalmonClient {
 	private static final ResourceLocation BAR_TEXTURE = new ResourceLocation("origins", "textures/gui/resource_bar.png");
 	private static final int BAR_V = 8 + 1 * 10;
 
-	/** The local player, once seen as a salmon. Cleared when leaving a world. */
+	/**
+	 * The local player while it is a salmon. Set every tick it is one, cleared when it stops being
+	 * one or leaves the world. The HUD and fog checks read this instead of asking Apoli every frame,
+	 * and it keeps working while the game is paused.
+	 */
 	private static LocalPlayer salmon = null;
 	/** Jump was released while airborne, so the next press is a double jump. */
 	private static boolean jumpArmed = false;
@@ -92,10 +95,10 @@ public final class SalmonClient {
 		}
 	}
 
-	/** The local player if it is a salmon. Works while paused (no ticks needed). */
-	private static LocalPlayer localSalmon() {
-		LocalPlayer player = salmon;
-		return player != null && IPowerContainer.hasPower(player, SalmonOrigin.WATER_BREATHER.get()) ? player : null;
+	/** Called for non-salmon players: stop treating this one as the local salmon. */
+	static void forget(Player player) {
+		if (player == salmon)
+			salmon = null;
 	}
 
 	/**
@@ -158,7 +161,7 @@ public final class SalmonClient {
 
 	/** Same spot and spacing as vanilla's air bubbles (ForgeGui#renderAir). */
 	private static void renderWaterBar(ForgeGui gui, GuiGraphics graphics, float partialTick, int width, int height) {
-		LocalPlayer player = localSalmon();
+		LocalPlayer player = salmon;
 		if (player == null)
 			return;
 		int water = Math.max(0, player.m_20146_()); // getAirSupply
@@ -182,12 +185,12 @@ public final class SalmonClient {
 	}
 
 	private static void onRenderOverlay(RenderGuiOverlayEvent.Pre event) {
-		if (VanillaGuiOverlay.AIR_LEVEL.id().equals(event.getOverlay().id()) && localSalmon() != null)
+		if (salmon != null && VanillaGuiOverlay.AIR_LEVEL.id().equals(event.getOverlay().id()))
 			event.setCanceled(true);
 	}
 
 	private static void onRenderFog(ViewportEvent.RenderFog event) {
-		LocalPlayer player = localSalmon();
+		LocalPlayer player = salmon;
 		if (player != null && ((IForgeEntity) player).isEyeInFluidType(ForgeMod.WATER_TYPE.get())) {
 			event.setNearPlaneDistance(1024.0F);
 			event.setFarPlaneDistance(2048.0F);
@@ -196,7 +199,7 @@ public final class SalmonClient {
 	}
 
 	private static void onScreenEffect(RenderBlockScreenEffectEvent event) {
-		if (event.getOverlayType() == RenderBlockScreenEffectEvent.OverlayType.WATER && localSalmon() != null)
+		if (salmon != null && event.getOverlayType() == RenderBlockScreenEffectEvent.OverlayType.WATER)
 			event.setCanceled(true);
 	}
 }
