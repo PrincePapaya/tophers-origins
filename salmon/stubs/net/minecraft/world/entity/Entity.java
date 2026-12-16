@@ -9,6 +9,7 @@ public abstract class Entity implements net.minecraftforge.common.extensions.IFo
   /** setSprinting */ public void m_6858_(boolean b) {}
   /** isShiftKeyDown */ public boolean m_6144_() { return false; }
   /** getAirSupply */ public int m_20146_() { return 0; }
+  /** getId */ public int m_19879_() { return 0; }
   /** isSwimming */ public boolean m_6069_() { return false; }
   /** setSwimming */ public void m_20282_(boolean b) {}
   /** isSprinting */ public boolean m_20142_() { return false; }

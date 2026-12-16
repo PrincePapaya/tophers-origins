@@ -9,6 +9,9 @@ import java.util.Collections;
 import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.function.Supplier;
+import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -19,6 +22,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.common.ForgeMod;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.extensions.IForgeEntity;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingBreatheEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -55,6 +59,8 @@ public class SalmonOrigin {
 
 	// ---- Tuning (air units: 300 = full meter, 20 ticks = 1 second) ----
 	public static final int MAX_WATER = 300;
+	/** DATA_AIR_SUPPLY_ID's metadata index in Minecraft 1.20.1. */
+	private static final int AIR_SUPPLY_DATA_ID = 1;
 	/** Water gained per tick in water (or in creative). 15 = full in 1 second. */
 	public static final int REFILL_PER_TICK = 15;
 	/** Water lost per tick to breathing out of water. 1.5 = full meter lasts 10 seconds. */
@@ -83,6 +89,8 @@ public class SalmonOrigin {
 		double drainOwed;
 		/** Ticks spent at 0 Water since the last drowning hit (server). */
 		int drownTicks;
+		/** Last Water value sent to this player's client. */
+		int lastSyncedWater = -1;
 	}
 	private static final Map<Entity, State> STATES = Collections.synchronizedMap(new WeakHashMap<>());
 
@@ -99,8 +107,24 @@ public class SalmonOrigin {
 		CHANNEL.registerMessage(0, StartSwim.class, (msg, buf) -> {}, buf -> new StartSwim(), (msg, ctx) -> handleSwimPacket(ctx, true));
 		CHANNEL.registerMessage(1, StopSwim.class, (msg, buf) -> {}, buf -> new StopSwim(), (msg, ctx) -> handleSwimPacket(ctx, false));
 		MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, LivingBreatheEvent.class, SalmonOrigin::onBreathe);
+		MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, TickEvent.PlayerTickEvent.class, SalmonOrigin::onPlayerTick);
 		if (FMLEnvironment.dist == Dist.CLIENT)
 			SalmonClient.init(modBus);
+	}
+
+	private static void onPlayerTick(TickEvent.PlayerTickEvent event) {
+		if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player))
+			return;
+		State state = STATES.get(player);
+		if (state == null)
+			return;
+		int water = getAirSupply(player);
+		if (water == state.lastSyncedWater)
+			return;
+		state.lastSyncedWater = water;
+		player.f_8906_.m_9829_(new ClientboundSetEntityDataPacket(
+				player.m_19879_(), Collections.singletonList(new SynchedEntityData.DataValue<>(
+						AIR_SUPPLY_DATA_ID, EntityDataSerializers.f_135028_, water))));
 	}
 
 	static boolean inWater(Entity entity) {
