@@ -6,4 +6,5 @@ public class LivingBreatheEvent extends LivingEvent {
   public void setCanRefillAir(boolean b) {}
   public int getConsumeAirAmount() { return 0; }
   public void setConsumeAirAmount(int a) {}
+  public void setRefillAirAmount(int a) {}
 }

@@ -29,8 +29,8 @@ import net.minecraftforge.registries.RegistryObject;
 /**
  * Salmon origin.
  *
- * The salmon's Water is stored in the vanilla air value (0-300). Minecraft already sends that value
- * to the player every tick and both sides run this same code, so the Water meter moves smoothly.
+ * The salmon's Water is stored in the vanilla air value (0-300). Only the server changes it; Minecraft
+ * sends it to the player every 2 ticks, so the Water meter moves smoothly and never fights itself.
  * The vanilla bubble bar is hidden (see SalmonClient) and the Water meter is drawn by Apoli
  * through the salmon:water_meter power.
  *
@@ -83,37 +83,48 @@ public class SalmonOrigin {
 		LivingEntity entity = event.getEntity();
 		if (!IPowerContainer.hasPower(entity, WATER_BREATHER.get()))
 			return;
-		if (FMLEnvironment.dist == Dist.CLIENT && !(entity instanceof ServerPlayer))
-			SalmonClient.seen(entity);
 
 		int water = entity.m_20146_(); // getAirSupply
-		int tick = entity.f_19797_;    // tickCount
 		boolean inWater = ((IForgeEntity) entity).isInFluidType(ForgeMod.WATER_TYPE.get());
+		boolean swimming = !inWater && water > 0 && IPowerContainer.hasPower(entity, AIR_SWIM.get()) && airSwim(entity);
+
+		if (!(entity instanceof ServerPlayer)) {
+			// Client: never change the Water value here. The server is the only writer and sends it
+			// every 2 ticks, so the client and server can't disagree and make the meter stutter.
+			if (FMLEnvironment.dist == Dist.CLIENT)
+				SalmonClient.seen(entity);
+			event.setCanBreathe(true);
+			event.setCanRefillAir(false);
+			return;
+		}
+
+		int tick = entity.f_19797_; // tickCount
 		int change = 0;
 		boolean drown = false;
-
 		if (inWater) {
-			change += REFILL_PER_TICK;
+			change = REFILL_PER_TICK;
 		} else {
-			if (IPowerContainer.hasPower(entity, AIR_SWIM.get()) && water > 0 && airSwim(entity))
+			if (swimming)
 				change -= AIR_SWIM_PER_TICK;
 			if (IPowerContainer.hasPower(entity, LAND_BREATHING.get())) {
-				change -= (tick % 2 == 0) ? BREATH_PER_2_TICKS / 2 + BREATH_PER_2_TICKS % 2 : BREATH_PER_2_TICKS / 2;
+				change -= (tick % 2 == 0) ? BREATH_PER_2_TICKS - BREATH_PER_2_TICKS / 2 : BREATH_PER_2_TICKS / 2;
 				drown = water + change <= 0 && tick % DROWN_INTERVAL == 0;
 			}
 		}
 
-		int target = Math.max(0, Math.min(MAX_WATER, water + change));
-		if (drown)
-			target = -20; // Forge then deals drowning damage and resets to 0.
-
-		// We own the air value: vanilla must not refill or drain it on its own.
-		if (target == water) {
+		// Server: we own the air value. Forge only accepts positive amounts, so a gain goes through
+		// the refill path and a loss through the consume path.
+		int target = drown ? -20 : Math.max(0, Math.min(MAX_WATER, water + change)); // -20 = Forge drowning hit
+		if (target > water) {
+			event.setCanBreathe(true);
+			event.setCanRefillAir(true);
+			event.setRefillAirAmount(target - water);
+		} else if (target < water) {
+			event.setCanBreathe(false);
+			event.setConsumeAirAmount(water - target);
+		} else {
 			event.setCanBreathe(true);
 			event.setCanRefillAir(false);
-		} else {
-			event.setCanBreathe(false);
-			event.setConsumeAirAmount(water - target); // negative = refill
 		}
 	}
 
