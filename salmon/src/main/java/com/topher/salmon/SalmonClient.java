@@ -43,6 +43,7 @@ public final class SalmonClient {
 	 * and it keeps working while the game is paused.
 	 */
 	private static LocalPlayer salmon = null;
+	private static int syncedWater = SalmonOrigin.MAX_WATER;
 	/** Jump was released while airborne, so the next press is a double jump. */
 	private static boolean jumpArmed = false;
 	private static ParticleOptions drop;
@@ -58,6 +59,7 @@ public final class SalmonClient {
 		MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, MovementInputUpdateEvent.class, SalmonClient::onMovementInput);
 		MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, ClientPlayerNetworkEvent.LoggingOut.class, e -> {
 			salmon = null;
+			syncedWater = SalmonOrigin.MAX_WATER;
 		});
 	}
 
@@ -66,7 +68,7 @@ public final class SalmonClient {
 	 * (and carries on into the air) or when you double jump on land: leave the ground, let go of
 	 * jump, press it again. It ends when you land, stop swimming in water or run out of Water.
 	 */
-	static void updateSwimMode(Player player, SalmonOrigin.State state, boolean inWater, boolean onGround, int water) {
+	static void updateSwimMode(Player player, SalmonOrigin.State state, boolean inWater, boolean onGround) {
 		if (!(player instanceof LocalPlayer local))
 			return;
 		salmon = local;
@@ -74,7 +76,7 @@ public final class SalmonClient {
 		if (inWater) {
 			mode = local.m_6069_();          // isSwimming (sprint-swimming)
 			jumpArmed = false;
-		} else if (onGround || water <= 0) {
+		} else if (onGround || syncedWater <= 0) {
 			mode = false;
 			jumpArmed = false;
 		} else if (!mode) {
@@ -93,8 +95,14 @@ public final class SalmonClient {
 
 	/** Called for non-salmon players: stop treating this one as the local salmon. */
 	static void forget(Player player) {
-		if (player == salmon)
+		if (player == salmon) {
 			salmon = null;
+			syncedWater = SalmonOrigin.MAX_WATER;
+		}
+	}
+
+	static void setWater(int water) {
+		syncedWater = Math.max(0, Math.min(SalmonOrigin.MAX_WATER, water));
 	}
 
 	/**
@@ -160,7 +168,7 @@ public final class SalmonClient {
 		LocalPlayer player = salmon;
 		if (player == null)
 			return;
-		int water = Math.max(0, player.m_20146_()); // getAirSupply
+		int water = syncedWater;
 		if (water >= SalmonOrigin.MAX_WATER)
 			return;
 		int barX = width / 2 + 91 - 71;

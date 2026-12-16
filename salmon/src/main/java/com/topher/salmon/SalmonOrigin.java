@@ -7,6 +7,7 @@ import io.github.edwinmindcraft.apoli.api.power.factory.PowerFactory;
 import io.github.edwinmindcraft.apoli.api.registry.ApoliRegistries;
 import java.util.Collections;
 import java.util.Map;
+import java.util.Optional;
 import java.util.WeakHashMap;
 import java.util.function.Supplier;
 import net.minecraft.resources.ResourceLocation;
@@ -26,7 +27,9 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.fml.loading.FMLEnvironment;
 import net.minecraftforge.network.NetworkEvent;
+import net.minecraftforge.network.NetworkDirection;
 import net.minecraftforge.network.NetworkRegistry;
+import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.RegistryObject;
@@ -34,8 +37,8 @@ import net.minecraftforge.registries.RegistryObject;
 /**
  * Salmon origin.
  *
- * Water: stored in the vanilla air value (0-300). The client mirrors the per-tick change for a
- * responsive HUD; the server remains authoritative. The bubble bar is replaced by a Water bar.
+ * Water: stored in the vanilla air value (0-300). The server sends authoritative changes to the
+ * HUD, avoiding client-side prediction against Minecraft's synchronized air value.
  *
  * Swim mode: on while sprint-swimming in water, and stays on when you leave the water, so you keep
  * swimming through the air. On land you can also start it with a double jump. It ends when you
@@ -79,10 +82,12 @@ public class SalmonOrigin {
 	static final class State {
 		/** Swimming, in water or in the air. */
 		boolean swimMode;
-		/** Fraction of a Water unit owed on this side, so the drain matches the set rate. */
+		/** Fraction of a Water unit owed on the server, so the drain matches the set rate. */
 		double drainOwed;
 		/** Ticks spent at 0 Water since the last drowning hit (server). */
 		int drownTicks;
+		/** Last Water value sent to this player; -1 ensures the initial value is synchronized. */
+		int lastSyncedWater = -1;
 	}
 	private static final Map<Entity, State> STATES = Collections.synchronizedMap(new WeakHashMap<>());
 
@@ -91,13 +96,16 @@ public class SalmonOrigin {
 	}
 
 	static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
-			new ResourceLocation(MOD_ID, "main"), () -> "2", "2"::equals, "2"::equals);
+			new ResourceLocation(MOD_ID, "main"), () -> "3", "3"::equals, "3"::equals);
 
 	public SalmonOrigin() {
 		IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
 		POWER_FACTORIES.register(modBus);
 		CHANNEL.registerMessage(0, StartSwim.class, (msg, buf) -> {}, buf -> new StartSwim(), (msg, ctx) -> handleSwimPacket(ctx, true));
 		CHANNEL.registerMessage(1, StopSwim.class, (msg, buf) -> {}, buf -> new StopSwim(), (msg, ctx) -> handleSwimPacket(ctx, false));
+		CHANNEL.registerMessage(2, WaterSync.class, (msg, buf) -> buf.writeVarInt(msg.water),
+				buf -> new WaterSync(buf.readVarInt()), SalmonOrigin::handleWaterSync,
+				Optional.of(NetworkDirection.PLAY_TO_CLIENT));
 		MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, LivingBreatheEvent.class, SalmonOrigin::onBreathe);
 		if (FMLEnvironment.dist == Dist.CLIENT)
 			SalmonClient.init(modBus);
@@ -115,7 +123,8 @@ public class SalmonOrigin {
 		IPowerContainer powers = IPowerContainer.get(player).orElse(null);
 		if (powers == null || !powers.hasPower(WATER_BREATHER.get())) {
 			// Not a salmon (or no longer one): undo the forced crawl once, forget the HUD player.
-			if (player.getForcedPose() == Pose.SWIMMING && STATES.remove(player) != null)
+			STATES.remove(player);
+			if (player.getForcedPose() == Pose.SWIMMING)
 				player.setForcedPose(null);
 			if (!server && FMLEnvironment.dist == Dist.CLIENT)
 				SalmonClient.forget(player);
@@ -133,7 +142,7 @@ public class SalmonOrigin {
 			if (!inWater && (onGround || water <= 0))
 				state.swimMode = false;
 		} else if (FMLEnvironment.dist == Dist.CLIENT) {
-			SalmonClient.updateSwimMode(player, state, inWater, onGround, water);
+			SalmonClient.updateSwimMode(player, state, inWater, onGround);
 		}
 		boolean airSwimming = state.swimMode && !inWater;
 
@@ -148,8 +157,7 @@ public class SalmonOrigin {
 		}
 
 		if (!server) {
-			// Mirror movement locally. Water is updated below on both sides; the server remains
-			// authoritative and corrects the client through entity synchronization.
+			// The server owns Water; this side only handles movement and presentation.
 			if (inWater || airSwimming)
 				hover(player);
 			if (airSwimming) {
@@ -158,6 +166,9 @@ public class SalmonOrigin {
 				if (FMLEnvironment.dist == Dist.CLIENT)
 					SalmonClient.swirl(player);
 			}
+			event.setCanBreathe(true);
+			event.setCanRefillAir(false);
+			return;
 		}
 
 		int change = 0;
@@ -165,8 +176,7 @@ public class SalmonOrigin {
 		if (inWater || powers.hasPower(FREE_REFILL.get())) {
 			change = REFILL_PER_TICK;
 			state.drainOwed = 0.0D;
-			if (server)
-				state.drownTicks = 0;
+			state.drownTicks = 0;
 		} else {
 			boolean breathing = powers.hasPower(LAND_BREATHING.get());
 			state.drainOwed += (breathing ? BREATH_PER_TICK : 0.0D) + (airSwimming ? AIR_SWIM_PER_TICK : 0.0D);
@@ -176,15 +186,13 @@ public class SalmonOrigin {
 			// Drowning: a hit every DROWN_INTERVAL ticks at 0 Water, counted per player from the
 			// moment Water runs out. If another hit made the player briefly invulnerable, wait
 			// for that to end instead of losing the hit.
-			if (server) {
-				if (breathing && water + change <= 0) {
-					if (++state.drownTicks >= DROWN_INTERVAL && invulnerabilityTicks(player) <= 10) {
-						drown = true;
-						state.drownTicks = 0;
-					}
-				} else {
+			if (breathing && water + change <= 0) {
+				if (++state.drownTicks >= DROWN_INTERVAL && invulnerabilityTicks(player) <= 10) {
+					drown = true;
 					state.drownTicks = 0;
 				}
+			} else {
+				state.drownTicks = 0;
 			}
 		}
 
@@ -196,6 +204,12 @@ public class SalmonOrigin {
 			event.setRefillAirAmount(target - water);
 		else if (target < water)
 			event.setConsumeAirAmount(water - target);
+		int syncedWater = Math.max(0, Math.min(MAX_WATER, target));
+		if (syncedWater != state.lastSyncedWater) {
+			state.lastSyncedWater = syncedWater;
+			if (player instanceof ServerPlayer serverPlayer)
+				CHANNEL.send(PacketDistributor.PLAYER.with(serverPlayer), new WaterSync(syncedWater));
+		}
 	}
 
 	/** Treat the player as in water for this tick: sprint to swim, hold jump to rise. */
@@ -229,6 +243,23 @@ public class SalmonOrigin {
 	public static final class StartSwim {}
 	/** Sent by the client when swim mode ends. */
 	public static final class StopSwim {}
+	/** Server-authoritative Water value for the local player's HUD. */
+	public static final class WaterSync {
+		final int water;
+
+		WaterSync(int water) {
+			this.water = water;
+		}
+	}
+
+	private static void handleWaterSync(WaterSync message, Supplier<NetworkEvent.Context> ctx) {
+		NetworkEvent.Context context = ctx.get();
+		context.enqueueWork(() -> {
+			if (FMLEnvironment.dist == Dist.CLIENT)
+				SalmonClient.setWater(message.water);
+		});
+		context.setPacketHandled(true);
+	}
 
 	private static void handleSwimPacket(Supplier<NetworkEvent.Context> ctx, boolean start) {
 		NetworkEvent.Context context = ctx.get();
