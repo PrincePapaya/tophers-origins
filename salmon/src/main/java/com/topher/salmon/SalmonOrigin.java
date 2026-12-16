@@ -63,10 +63,10 @@ public class SalmonOrigin {
 	private static final int AIR_SUPPLY_DATA_ID = 1;
 	/** Water gained per tick in water (or in creative). 15 = full in 1 second. */
 	public static final int REFILL_PER_TICK = 15;
-	/** Water lost per tick to breathing out of water. 1.5 = full meter lasts 10 seconds. */
-	public static final double BREATH_PER_TICK = 1.5D;
-	/** Extra Water lost per tick while air swimming. With breathing, a full meter lasts ~3.3 seconds. */
-	public static final double AIR_SWIM_PER_TICK = 3.0D;
+	/** Water lost per tick to breathing out of water. 4.5 = full meter lasts ~3.3 seconds. */
+	public static final double BREATH_PER_TICK = 4.5D;
+	/** Extra Water lost per tick while air swimming. With breathing, a full meter lasts ~1.1 seconds. */
+	public static final double AIR_SWIM_PER_TICK = 9.0D;
 	/** Ticks between drowning hits at 0 Water (2 damage each). 10 = 2 hearts per second. */
 	public static final int DROWN_INTERVAL = 10;
 
