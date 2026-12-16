@@ -23,6 +23,9 @@
 - throw salmon
 - limited breath on land
 - fewer hearts
+- cannot stand up on land
+- swim through the air
+- shoot jets of water
 
 ## Evoker
 - summon vex
