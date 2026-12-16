@@ -9,9 +9,6 @@ import java.util.Collections;
 import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.function.Supplier;
-import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket;
-import net.minecraft.network.syncher.EntityDataSerializers;
-import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -38,7 +35,7 @@ import net.minecraftforge.registries.RegistryObject;
 /**
  * Salmon origin.
  *
- * Water: stored in the vanilla air value (0-300). Only the server changes it; the client HUD reads
+ * Water: stored in the vanilla air value (0-100). Only the server changes it; the client HUD reads
  * the synchronized value. The bubble bar is replaced by a Water bar.
  *
  * Swim mode: on while sprint-swimming in water, and stays on when you leave the water, so you keep
@@ -46,9 +43,9 @@ import net.minecraftforge.registries.RegistryObject;
  * land, run out of Water or stop swimming in water. While air swimming the game treats you as
  * being in water, so normal swimming movement applies.
  *
- * All the work happens in one event (LivingBreatheEvent), which Minecraft fires once per tick per
- * living entity on each side, right after it has updated water and swimming state and before the
- * entity moves. Non-players return on the first line.
+ * LivingBreatheEvent runs once per tick per living entity, after water and swimming state update
+ * and before movement. It handles swim behavior and server Water changes; the client sync is sent
+ * at the end of the player tick. Non-players return immediately.
  *
  * NOTE: there is no ForgeGradle build, so the small helpers at the bottom translate readable
  * Minecraft names to their SRG (runtime) names.
@@ -56,19 +53,6 @@ import net.minecraftforge.registries.RegistryObject;
 @Mod(SalmonOrigin.MOD_ID)
 public class SalmonOrigin {
 	public static final String MOD_ID = "salmon";
-
-	// ---- Tuning (air units: 100 = full meter, 20 ticks = 1 second) ----
-	public static final int MAX_WATER = 100;
-	/** DATA_AIR_SUPPLY_ID's metadata index in Minecraft 1.20.1. */
-	private static final int AIR_SUPPLY_DATA_ID = 1;
-	/** Water gained per tick in water (or in creative). 15 = full in 1 second. */
-	public static final int REFILL_PER_TICK = 15;
-	/** Water lost per tick to breathing out of water. 4.5 = full meter lasts ~3.3 seconds. */
-	public static final double BREATH_PER_TICK = 4.5D;
-	/** Extra Water lost per tick while air swimming. With breathing, a full meter lasts ~1.1 seconds. */
-	public static final double AIR_SWIM_PER_TICK = 9.0D;
-	/** Ticks between drowning hits at 0 Water (2 damage each). 10 = 2 hearts per second. */
-	public static final int DROWN_INTERVAL = 10;
 
 	public static final DeferredRegister<PowerFactory<?>> POWER_FACTORIES =
 			DeferredRegister.create(ApoliRegistries.POWER_FACTORY_KEY, MOD_ID);
@@ -85,12 +69,12 @@ public class SalmonOrigin {
 	static final class State {
 		/** Swimming, in water or in the air. */
 		boolean swimMode;
-		/** Fraction of a Water unit owed on the server, so the drain matches the set rate. */
-		double drainOwed;
-		/** Ticks spent at 0 Water since the last drowning hit (server). */
+		/** Fractional drain not yet representable by the integer air value. */
+		double waterDrainRemainder;
+		/** Ticks at zero Water before the next drowning hit. */
 		int drownTicks;
-		/** Last Water value sent to this player's client. */
-		int lastSyncedWater = -1;
+		/** Last Water value sent to the client. */
+		int lastSentWater = -1;
 	}
 	private static final Map<Entity, State> STATES = Collections.synchronizedMap(new WeakHashMap<>());
 
@@ -113,18 +97,9 @@ public class SalmonOrigin {
 	}
 
 	private static void onPlayerTick(TickEvent.PlayerTickEvent event) {
-		if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player))
-			return;
-		State state = STATES.get(player);
-		if (state == null)
-			return;
-		int water = getAirSupply(player);
-		if (water == state.lastSyncedWater)
-			return;
-		state.lastSyncedWater = water;
-		player.f_8906_.m_9829_(new ClientboundSetEntityDataPacket(
-				player.m_19879_(), Collections.singletonList(new SynchedEntityData.DataValue<>(
-						AIR_SUPPLY_DATA_ID, EntityDataSerializers.f_135028_, water))));
+		State state = STATES.get(event.player);
+		if (state != null)
+			WaterMeter.syncAfterTick(event, state);
 	}
 
 	static boolean inWater(Entity entity) {
@@ -181,44 +156,10 @@ public class SalmonOrigin {
 				if (FMLEnvironment.dist == Dist.CLIENT)
 					SalmonClient.swirl(player);
 			}
-			event.setCanBreathe(true);
-			event.setCanRefillAir(false);
-			return;
 		}
-
-		int change = 0;
-		boolean drown = false;
-		if (inWater || powers.hasPower(FREE_REFILL.get())) {
-			change = REFILL_PER_TICK;
-			state.drainOwed = 0.0D;
-			state.drownTicks = 0;
-		} else {
-			boolean breathing = powers.hasPower(LAND_BREATHING.get());
-			state.drainOwed += (breathing ? BREATH_PER_TICK : 0.0D) + (airSwimming ? AIR_SWIM_PER_TICK : 0.0D);
-			int whole = (int) state.drainOwed;
-			state.drainOwed -= whole;
-			change = -whole;
-			// Drowning: a hit every DROWN_INTERVAL ticks at 0 Water, counted per player from the
-			// moment Water runs out. If another hit made the player briefly invulnerable, wait
-			// for that to end instead of losing the hit.
-			if (breathing && water + change <= 0) {
-				if (++state.drownTicks >= DROWN_INTERVAL && invulnerabilityTicks(player) <= 10) {
-					drown = true;
-					state.drownTicks = 0;
-				}
-			} else {
-				state.drownTicks = 0;
-			}
-		}
-
-		// Forge only accepts positive amounts: gains go through refill, losses through consume.
-		int target = drown ? -20 : Math.max(0, Math.min(MAX_WATER, water + change)); // -20 = Forge drowning hit
-		event.setCanBreathe(target >= water);
-		event.setCanRefillAir(target > water);
-		if (target > water)
-			event.setRefillAirAmount(target - water);
-		else if (target < water)
-			event.setConsumeAirAmount(water - target);
+		WaterMeter.update(player, water, state, event, inWater,
+				server && powers.hasPower(FREE_REFILL.get()),
+				server && powers.hasPower(LAND_BREATHING.get()), airSwimming);
 	}
 
 	/** Treat the player as in water for this tick: sprint to swim, hold jump to rise. */
@@ -292,10 +233,6 @@ public class SalmonOrigin {
 
 	private static void setSprinting(Player player, boolean sprinting) {
 		player.m_6858_(sprinting);
-	}
-
-	private static int invulnerabilityTicks(Player player) {
-		return player.f_19802_;
 	}
 
 	private static void setWasTouchingWater(Player player, boolean touchingWater) {

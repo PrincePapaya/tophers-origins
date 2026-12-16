@@ -161,11 +161,11 @@ public final class SalmonClient {
 		if (player == null)
 			return;
 		int water = Math.max(0, player.m_20146_()); // getAirSupply
-		if (water >= SalmonOrigin.MAX_WATER)
+		if (water >= WaterMeter.CAPACITY)
 			return;
 		int barX = width / 2 + 91 - 71;
 		int top = height - gui.rightHeight;
-		int fill = (int) Math.round(water * 71.0D / SalmonOrigin.MAX_WATER);
+		int fill = (int) Math.round(water * 71.0D / WaterMeter.CAPACITY);
 		graphics.m_280218_(BAR_TEXTURE, barX, top + 2, 0, 0, 71, 5);       // blit: background
 		graphics.m_280218_(BAR_TEXTURE, barX, top, 0, BAR_V, fill, 8);     // fill
 		graphics.m_280218_(BAR_TEXTURE, barX - 10, top, 73, BAR_V, 8, 8);  // water drop icon
