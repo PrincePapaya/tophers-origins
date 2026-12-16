@@ -1,19 +1,5 @@
 {
-  "type": "origins:action_over_time",
+  "type": "origins:simple",
   "name": "Tiny",
-  "description": "You are less than a block tall and fit through one-block gaps.",
-  "interval": 100,
-  "entity_action": {
-    "type": "origins:and",
-    "actions": [
-      {
-        "type": "origins:execute_command",
-        "command": "scale set pehkui:height 0.45 @s"
-      },
-      {
-        "type": "origins:execute_command",
-        "command": "scale set pehkui:width 0.45 @s"
-      }
-    ]
-  }
+  "description": "You are less than a block tall and fit through one-block gaps."
 }
