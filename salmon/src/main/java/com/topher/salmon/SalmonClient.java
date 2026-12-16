@@ -1,13 +1,19 @@
 package com.topher.salmon;
 
 import io.github.edwinmindcraft.apoli.api.component.IPowerContainer;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.particle.Particle;
+import net.minecraft.client.particle.ParticleEngine;
+import net.minecraft.client.player.Input;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.client.event.MovementInputUpdateEvent;
 import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
 import net.minecraftforge.client.event.RenderBlockScreenEffectEvent;
 import net.minecraftforge.client.event.RenderGuiOverlayEvent;
@@ -36,7 +42,7 @@ public final class SalmonClient {
 	private static LocalPlayer salmon = null;
 	/** Jump was released while airborne, so the next press is a double jump. */
 	private static boolean jumpArmed = false;
-	private static ParticleOptions falling, dripping;
+	private static ParticleOptions drop;
 	/** Water as drawn on the bar: glides toward the real value so the bar moves smoothly. */
 	private static double shownWater = SalmonOrigin.MAX_WATER;
 	private static long lastFrame = 0L;
@@ -49,6 +55,7 @@ public final class SalmonClient {
 		MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, RenderGuiOverlayEvent.Pre.class, SalmonClient::onRenderOverlay);
 		MinecraftForge.EVENT_BUS.addListener(EventPriority.LOW, false, ViewportEvent.RenderFog.class, SalmonClient::onRenderFog);
 		MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, RenderBlockScreenEffectEvent.class, SalmonClient::onScreenEffect);
+		MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, MovementInputUpdateEvent.class, SalmonClient::onMovementInput);
 		MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, ClientPlayerNetworkEvent.LoggingOut.class, e -> {
 			salmon = null;
 			shownWater = SalmonOrigin.MAX_WATER;
@@ -91,24 +98,62 @@ public final class SalmonClient {
 		return player != null && IPowerContainer.hasPower(player, SalmonOrigin.WATER_BREATHER.get()) ? player : null;
 	}
 
-	/** Two spirals of dripstone water drops spinning around an air-swimming salmon. */
+	/**
+	 * Two spirals of dripstone water drops around an air-swimming salmon. The drops don't fall:
+	 * they drift back along the path you swam, or straight down while you float in place.
+	 */
 	static void swirl(Player player) {
-		if (falling == null) {
-			falling = (ParticleOptions) ForgeRegistries.PARTICLE_TYPES.getValue(new ResourceLocation("minecraft", "falling_dripstone_water"));
-			dripping = (ParticleOptions) ForgeRegistries.PARTICLE_TYPES.getValue(new ResourceLocation("minecraft", "dripping_dripstone_water"));
+		if (drop == null)
+			drop = (ParticleOptions) ForgeRegistries.PARTICLE_TYPES.getValue(new ResourceLocation("minecraft", "falling_dripstone_water"));
+		Vec3 motion = player.m_20184_();                     // getDeltaMovement
+		double mx = motion.f_82479_, my = motion.f_82480_, mz = motion.f_82481_;
+		double speed = Math.sqrt(mx * mx + my * my + mz * mz);
+		// Direction the drops travel (unit vector) and how fast.
+		double dx, dy, dz, drift;
+		if (speed < 0.05D) {
+			dx = 0.0D; dy = -1.0D; dz = 0.0D; drift = 0.1D;   // floating: spiral straight down
+		} else {
+			dx = -mx / speed; dy = -my / speed; dz = -mz / speed; drift = speed * 0.5D;
 		}
-		Level level = player.m_9236_();                                          // level
-		double x = player.m_20185_(), y = player.m_20186_(), z = player.m_20189_(); // getX, getY, getZ
-		int tick = player.f_19797_;                                              // tickCount
-		double angle = tick * 0.6D;
+		// Two unit vectors across that direction, for the ring the drops start on.
+		double ux = -dz, uz = dx, uy = 0.0D;
+		double len = Math.sqrt(ux * ux + uz * uz);
+		if (len < 1.0E-3D) { ux = 1.0D; uz = 0.0D; len = 1.0D; }
+		ux /= len; uz /= len;
+		double wx = dy * uz - dz * uy, wy = dz * ux - dx * uz, wz = dx * uy - dy * ux;
+
+		ParticleEngine engine = Minecraft.m_91087_().f_91061_;          // getInstance().particleEngine
+		double x = player.m_20185_(), y = player.m_20186_() + 0.15D, z = player.m_20189_(); // getX, getY, getZ
+		double angle = player.f_19797_ * 0.6D;                          // tickCount
 		for (int arm = 0; arm < 2; arm++) {
 			double a = angle + arm * Math.PI;
-			double cos = Math.cos(a), sin = Math.sin(a);
-			level.m_7106_(falling, x + cos * 0.45D, y + 0.15D + 0.1D * Math.sin(angle * 0.5D + arm), z + sin * 0.45D,
-					-sin * 0.08D, 0.02D, cos * 0.08D);                           // addParticle
+			double cos = Math.cos(a) * 0.45D, sin = Math.sin(a) * 0.45D;
+			Particle particle = engine.m_107395_(drop, x + cos * ux + sin * wx, y + cos * uy + sin * wy,
+					z + cos * uz + sin * wz, 0.0D, 0.0D, 0.0D);        // makeParticle
+			if (particle == null)
+				continue;
+			particle.f_107226_ = 0.0F;                                  // gravity
+			particle.f_107215_ = dx * drift;                            // xd
+			particle.f_107216_ = dy * drift;                            // yd
+			particle.f_107217_ = dz * drift;                            // zd
+			particle.m_107257_(20);                                     // setLifetime: 1 second
+			engine.m_107344_(particle);                                 // add
 		}
-		if ((tick & 3) == 0)
-			level.m_7106_(dripping, x + Math.cos(angle) * 0.45D, y + 0.2D, z + Math.sin(angle) * 0.45D, 0.0D, 0.0D, 0.0D);
+	}
+
+	/** Crawling on land: holding sprint (or already sprinting) moves at full sprint speed. */
+	private static void onMovementInput(MovementInputUpdateEvent event) {
+		LocalPlayer player = salmon;
+		if (player == null || player.getForcedPose() != Pose.SWIMMING)
+			return;
+		Input input = event.getInput();
+		if (input.f_108573_)                                            // shiftKeyDown: keep sneak speed
+			return;
+		if (player.m_20142_() || Minecraft.m_91087_().f_91066_.f_92091_.m_90857_()) { // isSprinting, sprint key
+			// Undo the crawl slowdown so sprinting can start and keeps full speed.
+			input.f_108567_ = Math.signum(input.f_108567_);             // forwardImpulse
+			input.f_108566_ = Math.signum(input.f_108566_);             // leftImpulse
+		}
 	}
 
 	/** Same spot and spacing as vanilla's air bubbles (ForgeGui#renderAir). */

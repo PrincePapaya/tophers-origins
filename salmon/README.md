@@ -6,9 +6,10 @@ A small, fast fish that breathes underwater and slowly runs out of air on land.
 | --- | --- |
 | Gills | Breathe with Water instead of air (no bubbles). Water drains on land (full meter = 10 s), refills in water (1 s). At 0 you take 1 heart of drowning damage every half second, counted from when you run out. Water Breathing or Conduit Power stop the drain. |
 | Fast Swimmer | Swim faster. |
+| Crawler | Always crawls out of water, but jumps full height and can sprint while crawling (hold sprint). |
 | Tiny | About 0.8 blocks tall and 0.27 wide (uses Pehkui). |
 | Fragile | 7 hearts. |
-| Water / Air Swim | One Water bar, shown where the air bubbles normally are; refills in water, and anywhere in creative. Swim out of the water and you keep swimming through the air, or double jump on land to start. Air swimming works like swimming in water (move forward to swim at full speed, hold jump to rise, sneak to sink) until you land or run out of Water, and costs extra Water. You don't sink while idle in water or in the air. Out of water the screen edges are tinted blue; air swimming also swirls dripstone water around you. |
+| Water / Air Swim | One Water bar, shown where the air bubbles normally are; refills in water, and anywhere in creative. Swim out of the water and you keep swimming through the air, or double jump on land to start. Air swimming works like swimming in water (move forward to swim at full speed, hold jump to rise, sneak to sink) until you land or run out of Water, and costs extra Water. You don't sink while idle in water or in the air. Out of water the screen edges are tinted blue. Air swimming also swirls dripstone water around you, which streams back along your path (or spirals down while you float). |
 
 ## Requirements
 Minecraft 1.20.1, Forge 47.1.43 or newer, Origins (Forge), Pehkui.
@@ -20,7 +21,7 @@ Put the jar in the `mods` folder on the server and on every client.
 - `src/main/java/com/topher/salmon/` – Java code. Water is stored in the vanilla air value so it syncs
   smoothly; tuning numbers are at the top of `SalmonOrigin.java`. `SalmonClient.java` hides the bubbles.
   Minecraft methods are called by SRG names (see `stubs/net/minecraft/world/entity/Entity.java`), and
-  `META-INF/accesstransformer.cfg` opens three fields.
+  `META-INF/accesstransformer.cfg` opens a few fields and one particle method.
 - `stubs/` – compile-only stand-ins for Forge/Apoli classes, used by `build.sh`.
 
 ## Building

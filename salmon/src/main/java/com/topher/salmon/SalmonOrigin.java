@@ -12,6 +12,7 @@ import java.util.function.Supplier;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
@@ -107,8 +108,14 @@ public class SalmonOrigin {
 	}
 
 	private static void onBreathe(LivingBreatheEvent event) {
-		if (!(event.getEntity() instanceof Player player) || !IPowerContainer.hasPower(player, WATER_BREATHER.get()))
+		if (!(event.getEntity() instanceof Player player))
 			return;
+		if (!IPowerContainer.hasPower(player, WATER_BREATHER.get())) {
+			// No longer a salmon (origin changed): undo the forced crawl once.
+			if (player.getForcedPose() == Pose.SWIMMING && STATES.remove(player) != null)
+				player.setForcedPose(null);
+			return;
+		}
 
 		int water = player.m_20146_();          // getAirSupply
 		boolean onGround = player.m_20096_();   // onGround
@@ -126,10 +133,12 @@ public class SalmonOrigin {
 		}
 		boolean airSwimming = state.swimMode && !inWater;
 
-		if (!inWater) {
-			player.m_20282_(true);              // setSwimming: a fish out of water always crawls
-			if (airSwimming)
-				swimInAir(player);
+		// A fish out of water always crawls. Forcing the pose (instead of marking the player as
+		// swimming) keeps land movement normal: you can sprint, and jumps are full height.
+		player.setForcedPose(!inWater && !airSwimming ? Pose.SWIMMING : null);
+		if (airSwimming) {
+			player.m_20282_(true);              // setSwimming
+			swimInAir(player);
 		}
 
 		if (!server) {
