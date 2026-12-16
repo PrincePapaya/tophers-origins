@@ -1,0 +1,45 @@
+modLoader = "javafml"
+loaderVersion = "[47,)"
+license = "All Rights Reserved"
+
+[[mods]]
+modId = "salmon"
+version = "1.3.0"
+displayName = "Salmon Origin"
+description = "Adds the Salmon origin to Origins."
+authors = "Topher"
+
+[[dependencies.salmon]]
+modId = "forge"
+mandatory = true
+versionRange = "[47.1.43,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.salmon]]
+modId = "minecraft"
+mandatory = true
+versionRange = "[1.20.1,1.20.2)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.salmon]]
+modId = "origins"
+mandatory = true
+versionRange = "*"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.salmon]]
+modId = "apoli"
+mandatory = true
+versionRange = "*"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.salmon]]
+modId = "pehkui"
+mandatory = true
+versionRange = "*"
+ordering = "NONE"
+side = "BOTH"

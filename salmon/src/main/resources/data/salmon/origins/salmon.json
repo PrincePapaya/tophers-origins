@@ -1,0 +1,17 @@
+{
+  "name": "Salmon",
+  "description": "A small, quick fish who has learned to walk on land, but still needs the water to breathe.",
+  "icon": {
+    "item": "minecraft:salmon"
+  },
+  "impact": 2,
+  "order": 100,
+  "powers": [
+    "salmon:gills",
+    "salmon:suffocate_in_air",
+    "salmon:fast_swimmer",
+    "salmon:tiny",
+    "salmon:tiny_reset",
+    "salmon:fragile"
+  ]
+}
