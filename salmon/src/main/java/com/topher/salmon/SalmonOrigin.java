@@ -77,6 +77,10 @@ public class SalmonOrigin {
 		long lastUpdateNanos;
 		/** salmon_debug timings (server): Salmon's own code, and this player's whole tick, last tick. */
 		long handlerNanos, playerTickStart, playerTickNanos;
+		/** Values from the last server update, for the salmon_debug readout. */
+		int debugBefore, debugAfter;
+		double debugRate, debugTicks;
+		boolean debugBreathing, debugRefilling;
 	}
 	private static final Map<Entity, State> STATES = Collections.synchronizedMap(new WeakHashMap<>());
 
@@ -173,6 +177,7 @@ public class SalmonOrigin {
 		}
 		WaterMeter.update(player, water, state, event, powers, inWater, onGround, airSwimming);
 		state.handlerNanos = System.nanoTime() - startNanos;
+		WaterMeter.debugIfTagged(player, state, inWater, onGround, airSwimming);
 	}
 
 	/** Treat the player as in water for this tick: sprint to swim, hold jump to rise. */

@@ -95,10 +95,13 @@ final class WaterMeter {
 		else if (change < 0)
 			event.setConsumeAirAmount(-change);
 
-		if (player.m_19880_().contains(DEBUG_TAG)) { // getTags
-			debuggedThisTick = true;
-			debug(player, state, water, target, rate, ticks, inWater, onGround, airSwimming, breathesOnLand, refilling);
-		}
+		// Kept for the debug readout, which runs after Salmon's timing is taken.
+		state.debugBefore = water;
+		state.debugAfter = target;
+		state.debugRate = rate;
+		state.debugTicks = ticks;
+		state.debugBreathing = breathesOnLand;
+		state.debugRefilling = refilling;
 	}
 
 	/** Adds Water to the remainder and takes out the whole units (rounding toward zero). */
@@ -110,19 +113,29 @@ final class WaterMeter {
 	}
 
 	/**
-	 * Action bar every tick; server log once a second (logs/latest.log, marked [salmon]).
-	 * Timings: "salmon" = this mod's code for you, "you" = your whole player tick (every mod),
-	 * "server" = the whole server tick (everything in the world). 50 ms is the budget for 20 TPS.
+	 * salmon_debug readout on the action bar. Called after Salmon's own timing is measured, so the
+	 * readout's cost isn't counted as Salmon's. Timings: "salmon" = this mod's code for you,
+	 * "you" = your whole player tick (every mod), "server" = the whole server tick (50 ms = 20 TPS).
+	 * Nothing is written to the log: log writes were causing the spikes they were meant to measure.
 	 */
-	private static void debug(Player player, SalmonOrigin.State state, int before, int after, double rate, double ticks,
-			boolean inWater, boolean onGround, boolean airSwimming, boolean breathesOnLand, boolean refilling) {
-		String line = String.format("Water %d->%d %+.1f/t | %.1f TPS | salmon %.2f ms, you %.1f ms, server %.1f ms | %s%s%s%s%s",
-				before, after, rate, 20.0D / Math.max(ticks, 0.05D),
-				state.handlerNanos / 1.0E6D, state.playerTickNanos / 1.0E6D, serverTickNanos / 1.0E6D,
-				inWater ? "water " : "", onGround ? "ground " : "air ", airSwimming ? "airswim " : "",
-				breathesOnLand ? "breathing " : "", refilling ? "refill" : "");
-		player.m_5661_(Component.m_237113_(line), true); // displayClientMessage(literal, action bar)
-		if (player.f_19797_ % 20 == 0)                    // tickCount
-			System.out.println("[salmon] " + line);
+	static void debugIfTagged(Player player, SalmonOrigin.State state, boolean inWater, boolean onGround, boolean airSwimming) {
+		if (!player.m_19880_().contains(DEBUG_TAG)) // getTags
+			return;
+		debuggedThisTick = true;
+		StringBuilder line = new StringBuilder(128)
+				.append("Water ").append(state.debugBefore).append("->").append(state.debugAfter)
+				.append(' ').append(state.debugRate >= 0 ? "+" : "").append(round(state.debugRate, 10)).append("/t | ")
+				.append(round(20.0D / Math.max(state.debugTicks, 0.05D), 10)).append(" TPS | salmon ")
+				.append(round(state.handlerNanos / 1.0E6D, 1000)).append(" ms, you ")
+				.append(round(state.playerTickNanos / 1.0E6D, 10)).append(" ms, server ")
+				.append(round(serverTickNanos / 1.0E6D, 10)).append(" ms | ")
+				.append(inWater ? "water " : "").append(onGround ? "ground " : "air ")
+				.append(airSwimming ? "airswim " : "").append(state.debugBreathing ? "breathing " : "")
+				.append(state.debugRefilling ? "refill" : "");
+		player.m_5661_(Component.m_237113_(line.toString()), true); // displayClientMessage(literal, action bar)
+	}
+
+	private static double round(double value, int scale) {
+		return Math.round(value * scale) / (double) scale;
 	}
 }

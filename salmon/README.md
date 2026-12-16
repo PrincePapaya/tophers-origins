@@ -32,7 +32,7 @@ Run `/tag @s add salmon_debug` (as an operator) to see a live readout on the act
 each server tick, the current rate, how long the server tick took to come round (and the resulting TPS), and
 your state (in water, ground/air, air swimming, breathing, refilling), plus timings: `salmon` = this mod's
 code for you, `you` = your whole player tick (all mods), `server` = the whole server tick (50 ms = 20 TPS).
-Once a second the same line goes to the server log (`logs/latest.log`, marked `[salmon]`). Turn it off with `/tag @s remove salmon_debug`.
+Nothing is written to the log (log writes were themselves causing lag spikes). Turn it off with `/tag @s remove salmon_debug`.
 
 Water rates in `WaterMeter.java` are per game tick at 20 TPS, but they are applied by real time passed, so
 server lag doesn't change how fast the meter moves.
