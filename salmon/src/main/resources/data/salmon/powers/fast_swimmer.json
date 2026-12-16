@@ -4,6 +4,6 @@
   "description": "You have fishy salmon fins.",
   "modifier": {
     "operation": "addition",
-    "value": 0.04
+    "value": 0.01
   }
 }
