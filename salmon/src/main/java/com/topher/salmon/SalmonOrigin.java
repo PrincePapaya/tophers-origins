@@ -19,6 +19,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.common.ForgeMod;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.extensions.IForgeEntity;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingBreatheEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -74,6 +75,8 @@ public class SalmonOrigin {
 		double drownTicks;
 		/** When the server last updated this player's Water (System.nanoTime), 0 = never. */
 		long lastUpdateNanos;
+		/** salmon_debug timings (server): Salmon's own code, and this player's whole tick, last tick. */
+		long handlerNanos, playerTickStart, playerTickNanos;
 	}
 	private static final Map<Entity, State> STATES = Collections.synchronizedMap(new WeakHashMap<>());
 
@@ -90,6 +93,8 @@ public class SalmonOrigin {
 		CHANNEL.registerMessage(0, StartSwim.class, (msg, buf) -> {}, buf -> new StartSwim(), (msg, ctx) -> handleSwimPacket(ctx, true));
 		CHANNEL.registerMessage(1, StopSwim.class, (msg, buf) -> {}, buf -> new StopSwim(), (msg, ctx) -> handleSwimPacket(ctx, false));
 		MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, LivingBreatheEvent.class, SalmonOrigin::onBreathe);
+		MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, TickEvent.ServerTickEvent.class, WaterMeter::onServerTick);
+		MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, TickEvent.PlayerTickEvent.class, SalmonOrigin::onPlayerTick);
 		if (FMLEnvironment.dist == Dist.CLIENT)
 			SalmonClient.init(modBus);
 	}
@@ -98,9 +103,23 @@ public class SalmonOrigin {
 		return ((IForgeEntity) entity).isInFluidType(ForgeMod.WATER_TYPE.get());
 	}
 
+	/** Only does work while someone has salmon_debug on: times each debugged player's tick. */
+	private static void onPlayerTick(TickEvent.PlayerTickEvent event) {
+		if (!WaterMeter.debugging || !(event.player instanceof ServerPlayer))
+			return;
+		State state = STATES.get(event.player);
+		if (state == null)
+			return;
+		if (event.phase == TickEvent.Phase.START)
+			state.playerTickStart = System.nanoTime();
+		else
+			state.playerTickNanos = System.nanoTime() - state.playerTickStart;
+	}
+
 	private static void onBreathe(LivingBreatheEvent event) {
 		if (!(event.getEntity() instanceof Player player))
 			return;
+		long startNanos = System.nanoTime();
 		boolean server = player instanceof ServerPlayer;
 		// One power-container lookup per tick, reused for every power check below.
 		IPowerContainer powers = IPowerContainer.get(player).orElse(null);
@@ -153,6 +172,7 @@ public class SalmonOrigin {
 			return;
 		}
 		WaterMeter.update(player, water, state, event, powers, inWater, onGround, airSwimming);
+		state.handlerNanos = System.nanoTime() - startNanos;
 	}
 
 	/** Treat the player as in water for this tick: sprint to swim, hold jump to rise. */

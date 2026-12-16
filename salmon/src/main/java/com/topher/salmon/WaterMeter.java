@@ -3,6 +3,7 @@ package com.topher.salmon;
 import io.github.edwinmindcraft.apoli.api.component.IPowerContainer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingBreatheEvent;
 
 /** Server-owned Water rules; the vanilla air value stores 0 through 100. */
@@ -17,7 +18,23 @@ final class WaterMeter {
 	/** Drowning damage interval in game ticks. */
 	private static final int DROWN_INTERVAL = 10;
 
+	/** True while at least one player had salmon_debug last tick; gates the timing listeners. */
+	static volatile boolean debugging = false;
+	private static boolean debuggedThisTick = false;
+	private static long serverTickStart, serverTickNanos;
+
 	private WaterMeter() {}
+
+	/** Times the whole server tick, for the debug readout. Two clock reads per tick. */
+	static void onServerTick(TickEvent.ServerTickEvent event) {
+		if (event.phase == TickEvent.Phase.START) {
+			serverTickStart = System.nanoTime();
+		} else {
+			serverTickNanos = System.nanoTime() - serverTickStart;
+			debugging = debuggedThisTick;
+			debuggedThisTick = false;
+		}
+	}
 
 	/** Real time in one game tick at the normal 20 ticks per second. */
 	private static final double NANOS_PER_TICK = 50_000_000.0D;
@@ -78,8 +95,10 @@ final class WaterMeter {
 		else if (change < 0)
 			event.setConsumeAirAmount(-change);
 
-		if (player.m_19880_().contains(DEBUG_TAG)) // getTags
-			debug(player, water, target, rate, ticks, inWater, onGround, airSwimming, breathesOnLand, refilling);
+		if (player.m_19880_().contains(DEBUG_TAG)) { // getTags
+			debuggedThisTick = true;
+			debug(player, state, water, target, rate, ticks, inWater, onGround, airSwimming, breathesOnLand, refilling);
+		}
 	}
 
 	/** Adds Water to the remainder and takes out the whole units (rounding toward zero). */
@@ -90,14 +109,20 @@ final class WaterMeter {
 		return whole;
 	}
 
-	/** One line per tick, on the action bar and in the server log (logs/latest.log). */
-	private static void debug(Player player, int before, int after, double rate, double ticks, boolean inWater,
-			boolean onGround, boolean airSwimming, boolean breathesOnLand, boolean refilling) {
-		String line = String.format("Water %d -> %d | rate %+.1f/tick | %.0f ms since last tick (%.1f TPS) | %s%s%s%s%s",
-				before, after, rate, ticks * 50.0D, 20.0D / Math.max(ticks, 0.05D),
-				inWater ? "in water " : "", onGround ? "ground " : "air ", airSwimming ? "airswim " : "",
+	/**
+	 * Action bar every tick; server log once a second (logs/latest.log, marked [salmon]).
+	 * Timings: "salmon" = this mod's code for you, "you" = your whole player tick (every mod),
+	 * "server" = the whole server tick (everything in the world). 50 ms is the budget for 20 TPS.
+	 */
+	private static void debug(Player player, SalmonOrigin.State state, int before, int after, double rate, double ticks,
+			boolean inWater, boolean onGround, boolean airSwimming, boolean breathesOnLand, boolean refilling) {
+		String line = String.format("Water %d->%d %+.1f/t | %.1f TPS | salmon %.2f ms, you %.1f ms, server %.1f ms | %s%s%s%s%s",
+				before, after, rate, 20.0D / Math.max(ticks, 0.05D),
+				state.handlerNanos / 1.0E6D, state.playerTickNanos / 1.0E6D, serverTickNanos / 1.0E6D,
+				inWater ? "water " : "", onGround ? "ground " : "air ", airSwimming ? "airswim " : "",
 				breathesOnLand ? "breathing " : "", refilling ? "refill" : "");
 		player.m_5661_(Component.m_237113_(line), true); // displayClientMessage(literal, action bar)
-		System.out.println("[salmon] " + player.f_19797_ + " " + line); // tickCount
+		if (player.f_19797_ % 20 == 0)                    // tickCount
+			System.out.println("[salmon] " + line);
 	}
 }

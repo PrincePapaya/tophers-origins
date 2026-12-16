@@ -4,7 +4,7 @@ license = "All Rights Reserved"
 
 [[mods]]
 modId = "salmon"
-version = "1.11.3"
+version = "1.11.4"
 displayName = "Salmon Origin"
 description = "Adds the Salmon origin to Origins."
 authors = "Topher"
