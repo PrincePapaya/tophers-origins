@@ -46,6 +46,9 @@ public final class SalmonClient {
 	/** Jump was released while airborne, so the next press is a double jump. */
 	private static boolean jumpArmed = false;
 	private static ParticleOptions drop;
+	/** Water as displayed on the HUD; the server-synced air value remains authoritative. */
+	private static double shownWater = SalmonOrigin.MAX_WATER;
+	private static long lastWaterRenderNanos;
 
 	private SalmonClient() {}
 
@@ -58,6 +61,8 @@ public final class SalmonClient {
 		MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, MovementInputUpdateEvent.class, SalmonClient::onMovementInput);
 		MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, ClientPlayerNetworkEvent.LoggingOut.class, e -> {
 			salmon = null;
+			shownWater = SalmonOrigin.MAX_WATER;
+			lastWaterRenderNanos = 0L;
 		});
 	}
 
@@ -69,6 +74,10 @@ public final class SalmonClient {
 	static void updateSwimMode(Player player, SalmonOrigin.State state, boolean inWater, boolean onGround, int water) {
 		if (!(player instanceof LocalPlayer local))
 			return;
+		if (salmon != local) {
+			shownWater = clampWater(local.m_20146_());
+			lastWaterRenderNanos = 0L;
+		}
 		salmon = local;
 		boolean mode = state.swimMode;
 		if (inWater) {
@@ -93,8 +102,15 @@ public final class SalmonClient {
 
 	/** Called for non-salmon players: stop treating this one as the local salmon. */
 	static void forget(Player player) {
-		if (player == salmon)
+		if (player == salmon) {
 			salmon = null;
+			shownWater = SalmonOrigin.MAX_WATER;
+			lastWaterRenderNanos = 0L;
+		}
+	}
+
+	private static int clampWater(int water) {
+		return Math.max(0, Math.min(SalmonOrigin.MAX_WATER, water));
 	}
 
 	/**
@@ -160,12 +176,22 @@ public final class SalmonClient {
 		LocalPlayer player = salmon;
 		if (player == null)
 			return;
-		int water = Math.max(0, player.m_20146_()); // getAirSupply
-		if (water >= SalmonOrigin.MAX_WATER)
+		int water = clampWater(player.m_20146_()); // getAirSupply
+		long now = System.nanoTime();
+		if (lastWaterRenderNanos == 0L) {
+			shownWater = water;
+		} else {
+			double elapsed = Math.min(0.1D, (now - lastWaterRenderNanos) / 1.0E9D);
+			shownWater += (water - shownWater) * (1.0D - Math.exp(-elapsed / 0.1D));
+		}
+		lastWaterRenderNanos = now;
+		if (water >= SalmonOrigin.MAX_WATER && shownWater > SalmonOrigin.MAX_WATER - 1) {
+			shownWater = SalmonOrigin.MAX_WATER;
 			return;
+		}
 		int barX = width / 2 + 91 - 71;
 		int top = height - gui.rightHeight;
-		int fill = (int) Math.round(water * 71.0D / SalmonOrigin.MAX_WATER);
+		int fill = (int) Math.round(shownWater * 71.0D / SalmonOrigin.MAX_WATER);
 		graphics.m_280218_(BAR_TEXTURE, barX, top + 2, 0, 0, 71, 5);       // blit: background
 		graphics.m_280218_(BAR_TEXTURE, barX, top, 0, BAR_V, fill, 8);     // fill
 		graphics.m_280218_(BAR_TEXTURE, barX - 10, top, 73, BAR_V, 8, 8);  // water drop icon
