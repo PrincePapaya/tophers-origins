@@ -12,6 +12,6 @@
   "visible_in_third_person": true,
   "condition": {
     "type": "origins:power_active",
-    "power": "salmon:air_swim"
+    "power": "salmon:out_of_water"
   }
 }

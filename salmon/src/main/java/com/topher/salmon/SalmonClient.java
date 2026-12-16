@@ -25,7 +25,7 @@ import net.minecraftforge.registries.ForgeRegistries;
  * Client-only. Never loaded on a dedicated server.
  *  - Water bar where the air bubbles go (bubbles hidden).
  *  - No underwater fog or underwater screen tint.
- *  - Double jump detection for Air Swim, and the water swirl while air swimming.
+ *  - Swim mode (double jump or swimming out of water), and the water swirl while air swimming.
  */
 public final class SalmonClient {
 	/** Origins' resource bar sheet; row 1 is the blue water-drop bar. */
@@ -36,7 +36,10 @@ public final class SalmonClient {
 	private static LocalPlayer salmon = null;
 	/** Jump was released while airborne, so the next press is a double jump. */
 	private static boolean jumpArmed = false;
-	private static ParticleOptions splash, drip;
+	private static ParticleOptions falling, dripping;
+	/** Water as drawn on the bar: glides toward the real value so the bar moves smoothly. */
+	private static double shownWater = SalmonOrigin.MAX_WATER;
+	private static long lastFrame = 0L;
 
 	private SalmonClient() {}
 
@@ -46,26 +49,39 @@ public final class SalmonClient {
 		MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, RenderGuiOverlayEvent.Pre.class, SalmonClient::onRenderOverlay);
 		MinecraftForge.EVENT_BUS.addListener(EventPriority.LOW, false, ViewportEvent.RenderFog.class, SalmonClient::onRenderFog);
 		MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, RenderBlockScreenEffectEvent.class, SalmonClient::onScreenEffect);
-		MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, ClientPlayerNetworkEvent.LoggingOut.class, e -> salmon = null);
+		MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, ClientPlayerNetworkEvent.LoggingOut.class, e -> {
+			salmon = null;
+			shownWater = SalmonOrigin.MAX_WATER;
+		});
 	}
 
-	/** Once per tick for every salmon player the client simulates. */
-	static void tick(Player player, boolean inWater, boolean onGround, int water, boolean airSwimming) {
-		if (airSwimming)
-			swirl(player);
+	/**
+	 * Once per tick for the local player, before it moves. Swim mode starts when you swim in water
+	 * (and carries on into the air) or when you double jump on land: leave the ground, let go of
+	 * jump, press it again. It ends when you land, stop swimming in water or run out of Water.
+	 */
+	static void updateSwimMode(Player player, SalmonOrigin.State state, boolean inWater, boolean onGround, int water) {
 		if (!(player instanceof LocalPlayer local))
 			return;
 		salmon = local;
-		// Double jump: leave the ground, let go of jump, press it again.
-		boolean jumping = local.f_20899_; // jumping (jump key)
-		if (onGround || inWater || airSwimming) {
+		boolean mode = state.swimMode;
+		if (inWater) {
+			mode = local.m_6069_();          // isSwimming (sprint-swimming)
 			jumpArmed = false;
-		} else if (!jumping) {
-			jumpArmed = true;
-		} else if (jumpArmed && water > 0) {
+		} else if (onGround || water <= 0) {
+			mode = false;
 			jumpArmed = false;
-			SalmonOrigin.AIR_SWIMMERS.add(local);
-			SalmonOrigin.CHANNEL.sendToServer(new SalmonOrigin.StartAirSwim());
+		} else if (!mode) {
+			if (!local.f_20899_)             // jumping (jump key)
+				jumpArmed = true;
+			else if (jumpArmed) {
+				jumpArmed = false;
+				mode = true;
+			}
+		}
+		if (mode != state.swimMode) {
+			state.swimMode = mode;
+			SalmonOrigin.CHANNEL.sendToServer(mode ? new SalmonOrigin.StartSwim() : new SalmonOrigin.StopSwim());
 		}
 	}
 
@@ -75,11 +91,11 @@ public final class SalmonClient {
 		return player != null && IPowerContainer.hasPower(player, SalmonOrigin.WATER_BREATHER.get()) ? player : null;
 	}
 
-	/** Two spirals of water spinning around an air-swimming salmon. */
-	private static void swirl(Player player) {
-		if (splash == null) {
-			splash = (ParticleOptions) ForgeRegistries.PARTICLE_TYPES.getValue(new ResourceLocation("minecraft", "splash"));
-			drip = (ParticleOptions) ForgeRegistries.PARTICLE_TYPES.getValue(new ResourceLocation("minecraft", "falling_water"));
+	/** Two spirals of dripstone water drops spinning around an air-swimming salmon. */
+	static void swirl(Player player) {
+		if (falling == null) {
+			falling = (ParticleOptions) ForgeRegistries.PARTICLE_TYPES.getValue(new ResourceLocation("minecraft", "falling_dripstone_water"));
+			dripping = (ParticleOptions) ForgeRegistries.PARTICLE_TYPES.getValue(new ResourceLocation("minecraft", "dripping_dripstone_water"));
 		}
 		Level level = player.m_9236_();                                          // level
 		double x = player.m_20185_(), y = player.m_20186_(), z = player.m_20189_(); // getX, getY, getZ
@@ -88,11 +104,11 @@ public final class SalmonClient {
 		for (int arm = 0; arm < 2; arm++) {
 			double a = angle + arm * Math.PI;
 			double cos = Math.cos(a), sin = Math.sin(a);
-			level.m_7106_(splash, x + cos * 0.45D, y + 0.15D + 0.1D * Math.sin(angle * 0.5D + arm), z + sin * 0.45D,
+			level.m_7106_(falling, x + cos * 0.45D, y + 0.15D + 0.1D * Math.sin(angle * 0.5D + arm), z + sin * 0.45D,
 					-sin * 0.08D, 0.02D, cos * 0.08D);                           // addParticle
 		}
-		if ((tick & 1) == 0)
-			level.m_7106_(drip, x + Math.cos(angle) * 0.45D, y + 0.2D, z + Math.sin(angle) * 0.45D, 0.0D, 0.0D, 0.0D);
+		if ((tick & 3) == 0)
+			level.m_7106_(dripping, x + Math.cos(angle) * 0.45D, y + 0.2D, z + Math.sin(angle) * 0.45D, 0.0D, 0.0D, 0.0D);
 	}
 
 	/** Same spot and spacing as vanilla's air bubbles (ForgeGui#renderAir). */
@@ -100,12 +116,20 @@ public final class SalmonClient {
 		LocalPlayer player = localSalmon();
 		if (player == null)
 			return;
-		int water = player.m_20146_(); // getAirSupply
-		if (water >= SalmonOrigin.MAX_WATER)
+		int water = Math.max(0, player.m_20146_()); // getAirSupply
+		// The server sends Water in uneven steps (1-2 units a tick, sometimes two ticks at once).
+		// Easing toward it over ~0.1 s turns those steps into a steady glide.
+		long now = System.nanoTime();
+		double seconds = lastFrame == 0L ? 1.0D : Math.min(1.0D, (now - lastFrame) / 1.0E9D);
+		lastFrame = now;
+		shownWater += (water - shownWater) * (1.0D - Math.exp(-seconds / 0.1D));
+		if (water >= SalmonOrigin.MAX_WATER && shownWater > SalmonOrigin.MAX_WATER - 1) {
+			shownWater = SalmonOrigin.MAX_WATER;
 			return;
+		}
 		int barX = width / 2 + 91 - 71;
 		int top = height - gui.rightHeight;
-		int fill = Math.max(0, water) * 71 / SalmonOrigin.MAX_WATER;
+		int fill = (int) Math.round(shownWater * 71.0D / SalmonOrigin.MAX_WATER);
 		graphics.m_280218_(BAR_TEXTURE, barX, top + 2, 0, 0, 71, 5);       // blit: background
 		graphics.m_280218_(BAR_TEXTURE, barX, top, 0, BAR_V, fill, 8);     // fill
 		graphics.m_280218_(BAR_TEXTURE, barX - 10, top, 73, BAR_V, 8, 8);  // water drop icon

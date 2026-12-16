@@ -5,6 +5,9 @@ public abstract class Entity implements net.minecraftforge.common.extensions.IFo
   /** wasTouchingWater (made public by accesstransformer.cfg) */ public boolean f_19798_;
   /** wasEyeInWater (made public by accesstransformer.cfg) */ public boolean f_19800_;
   /** fallDistance */ public float f_19789_;
+  /** invulnerableTime */ public int f_19802_;
+  /** setSprinting */ public void m_6858_(boolean b) {}
+  /** isShiftKeyDown */ public boolean m_6144_() { return false; }
   /** getAirSupply */ public int m_20146_() { return 0; }
   /** isSwimming */ public boolean m_6069_() { return false; }
   /** setSwimming */ public void m_20282_(boolean b) {}

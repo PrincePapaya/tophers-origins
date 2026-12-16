@@ -1,5 +1,5 @@
 {
-  "type": "salmon:air_swim",
+  "type": "origins:simple",
   "name": "Air Swim",
-  "description": "Double jump out of water to swim through the air just like you swim in water: sprint to swim, hold jump to rise. It lasts until you land or touch water, and uses up your Water quickly."
+  "description": "Swim straight out of the water and keep swimming through the air, or double jump on land to start. It works just like swimming in water and lasts until you land or run out of Water, which it uses up quickly."
 }
