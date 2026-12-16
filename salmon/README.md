@@ -4,10 +4,11 @@ A small, fast fish that breathes underwater and slowly runs out of air on land.
 
 | Power | What it does |
 | --- | --- |
-| Gills | Breathe underwater. On land you lose one air bubble every 2 seconds, then take drowning damage. Water Breathing or Conduit Power lets you breathe on land. |
+| Gills | Breathe underwater, suffocate on land (one air bubble every 2 seconds). |
 | Fast Swimmer | Swim faster. |
 | Tiny | About 0.8 blocks tall and 0.27 wide (uses Pehkui). |
 | Fragile | 7 hearts. |
+| Water / Air Swim | A Water meter (shows when not full) refills in water. Toggle Air Swim with the primary ability key, then sprint out of water to swim through the air. Uses 1 Water every 2 ticks (full meter = 10 seconds) and leaves a trail of water particles. |
 
 ## Requirements
 Minecraft 1.20.1, Forge 47.1.43 or newer, Origins (Forge), Pehkui.

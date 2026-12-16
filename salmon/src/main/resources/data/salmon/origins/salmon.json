@@ -12,6 +12,11 @@
     "salmon:fast_swimmer",
     "salmon:tiny",
     "salmon:tiny_reset",
-    "salmon:fragile"
+    "salmon:fragile",
+    "salmon:water",
+    "salmon:water_recharge",
+    "salmon:air_swim_toggle",
+    "salmon:air_swim",
+    "salmon:air_swim_drain"
   ]
 }

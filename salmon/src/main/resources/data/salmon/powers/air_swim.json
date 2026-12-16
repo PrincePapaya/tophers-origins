@@ -1,0 +1,12 @@
+{
+  "type": "origins:swimming",
+  "hidden": true,
+  "condition": {
+    "type": "origins:and",
+    "conditions": [
+      { "type": "origins:power_active", "power": "salmon:air_swim_toggle" },
+      { "type": "origins:resource", "resource": "salmon:water", "comparison": ">", "compare_to": 0 },
+      { "type": "origins:fluid_height", "fluid": "minecraft:water", "comparison": "==", "compare_to": 0 }
+    ]
+  }
+}
