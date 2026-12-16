@@ -208,7 +208,7 @@ public class SalmonOrigin {
 		if (syncedWater != state.lastSyncedWater) {
 			state.lastSyncedWater = syncedWater;
 			if (player instanceof ServerPlayer serverPlayer)
-				CHANNEL.send(PacketDistributor.PLAYER.with(serverPlayer), new WaterSync(syncedWater));
+				CHANNEL.send(PacketDistributor.PLAYER.with(() -> serverPlayer), new WaterSync(syncedWater));
 		}
 	}
 
