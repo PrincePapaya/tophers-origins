@@ -27,12 +27,13 @@ Put the jar in the `mods` folder on the server and on every client.
 ## Building
 Run `./build.sh` (needs a Java 17+ JDK and `zip`). The jar lands in `dist/`.
 
-## Debugging the Water meter
-Run `/tag @s add salmon_debug` (as an operator) to see a live readout on the action bar: Water before and after
-each server tick, the current rate, how long the server tick took to come round (and the resulting TPS), and
-your state (in water, ground/air, air swimming, breathing, refilling), plus timings: `salmon` = this mod's
-code for you, `you` = your whole player tick (all mods), `server` = the whole server tick (50 ms = 20 TPS).
-Nothing is written to the log (log writes were themselves causing lag spikes). Turn it off with `/tag @s remove salmon_debug`.
+## How the Water meter works
+All of it is in `WaterMeter.java` (tuning numbers at the top). Once per game tick, on the server:
+1. In water (or creative): Water goes up by `REFILL_PER_TICK`. Otherwise it goes down by `BREATH_PER_TICK`
+   (unless Water Breathing / Conduit Power) plus `AIR_SWIM_PER_TICK` while air swimming.
+2. Water is kept as a decimal between 0 and `CAPACITY`, rounded up and written into the vanilla air value,
+   which Minecraft sends to the player. The Water bar draws exactly that value.
+3. At 0 Water you take a 2-damage drowning hit every `DROWN_INTERVAL` ticks.
 
-Water rates in `WaterMeter.java` are per game tick at 20 TPS, but they are applied by real time passed, so
-server lag doesn't change how fast the meter moves.
+`/tag @s add salmon_debug` shows your Water and the current rate on the action bar
+(`/tag @s remove salmon_debug` to turn it off).

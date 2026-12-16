@@ -19,7 +19,6 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.common.ForgeMod;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.extensions.IForgeEntity;
-import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingBreatheEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -44,7 +43,7 @@ import net.minecraftforge.registries.RegistryObject;
  * being in water, so normal swimming movement applies.
  *
  * LivingBreatheEvent runs once per tick per living entity, after water and swimming state update
- * and before movement. It handles swim behavior and server Water changes (WaterMeter); Minecraft
+ * and before movement. It handles swim behavior, and on the server runs WaterMeter; Minecraft
  * syncs the air value to the player by itself. Non-players return immediately.
  *
  * NOTE: there is no ForgeGradle build, so the small helpers at the bottom translate readable
@@ -69,18 +68,12 @@ public class SalmonOrigin {
 	static final class State {
 		/** Swimming, in water or in the air. */
 		boolean swimMode;
-		/** Fractional Water change not yet representable by the integer air value. */
-		double waterDrainRemainder;
-		/** Game ticks' worth of real time spent at zero Water since the last drowning hit. */
-		double drownTicks;
-		/** When the server last updated this player's Water (System.nanoTime), 0 = never. */
-		long lastUpdateNanos;
-		/** salmon_debug timings (server): Salmon's own code, and this player's whole tick, last tick. */
-		long handlerNanos, playerTickStart, playerTickNanos;
-		/** Values from the last server update, for the salmon_debug readout. */
-		int debugBefore, debugAfter;
-		double debugRate, debugTicks;
-		boolean debugBreathing, debugRefilling;
+		/** Water, 0 to WaterMeter.CAPACITY (server). */
+		double water;
+		/** The air value Water last wrote, to spot changes made by anything else (server). */
+		int lastAir = Integer.MIN_VALUE;
+		/** Ticks at 0 Water since the last drowning hit (server). */
+		int drownTicks;
 	}
 	private static final Map<Entity, State> STATES = Collections.synchronizedMap(new WeakHashMap<>());
 
@@ -97,8 +90,6 @@ public class SalmonOrigin {
 		CHANNEL.registerMessage(0, StartSwim.class, (msg, buf) -> {}, buf -> new StartSwim(), (msg, ctx) -> handleSwimPacket(ctx, true));
 		CHANNEL.registerMessage(1, StopSwim.class, (msg, buf) -> {}, buf -> new StopSwim(), (msg, ctx) -> handleSwimPacket(ctx, false));
 		MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, LivingBreatheEvent.class, SalmonOrigin::onBreathe);
-		MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, TickEvent.ServerTickEvent.class, WaterMeter::onServerTick);
-		MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, TickEvent.PlayerTickEvent.class, SalmonOrigin::onPlayerTick);
 		if (FMLEnvironment.dist == Dist.CLIENT)
 			SalmonClient.init(modBus);
 	}
@@ -107,23 +98,9 @@ public class SalmonOrigin {
 		return ((IForgeEntity) entity).isInFluidType(ForgeMod.WATER_TYPE.get());
 	}
 
-	/** Only does work while someone has salmon_debug on: times each debugged player's tick. */
-	private static void onPlayerTick(TickEvent.PlayerTickEvent event) {
-		if (!WaterMeter.debugging || !(event.player instanceof ServerPlayer))
-			return;
-		State state = STATES.get(event.player);
-		if (state == null)
-			return;
-		if (event.phase == TickEvent.Phase.START)
-			state.playerTickStart = System.nanoTime();
-		else
-			state.playerTickNanos = System.nanoTime() - state.playerTickStart;
-	}
-
 	private static void onBreathe(LivingBreatheEvent event) {
 		if (!(event.getEntity() instanceof Player player))
 			return;
-		long startNanos = System.nanoTime();
 		boolean server = player instanceof ServerPlayer;
 		// One power-container lookup per tick, reused for every power check below.
 		IPowerContainer powers = IPowerContainer.get(player).orElse(null);
@@ -135,6 +112,10 @@ public class SalmonOrigin {
 				SalmonClient.forget(player);
 			return;
 		}
+
+		// Forge must not touch air for a salmon: the server's WaterMeter sets it directly.
+		event.setCanBreathe(true);
+		event.setCanRefillAir(false);
 
 		int water = getAirSupply(player);
 		boolean onGround = isOnGround(player);
@@ -171,13 +152,9 @@ public class SalmonOrigin {
 				if (FMLEnvironment.dist == Dist.CLIENT)
 					SalmonClient.swirl(player);
 			}
-			event.setCanBreathe(true);
-			event.setCanRefillAir(false);
 			return;
 		}
-		WaterMeter.update(player, water, state, event, powers, inWater, onGround, airSwimming);
-		state.handlerNanos = System.nanoTime() - startNanos;
-		WaterMeter.debugIfTagged(player, state, inWater, onGround, airSwimming);
+		WaterMeter.tick(player, state, powers, inWater, airSwimming);
 	}
 
 	/** Treat the player as in water for this tick: sprint to swim, hold jump to rise. */
