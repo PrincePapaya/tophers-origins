@@ -34,3 +34,9 @@
 - totem ability?
 - golems and villagers hate
 - 
+
+## Guardian
+- inflict mining fatigue
+- thorns
+- swift swimming
+- laser beam
