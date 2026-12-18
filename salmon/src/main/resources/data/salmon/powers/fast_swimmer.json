@@ -1,4 +1,6 @@
 {
+  "name": "Fast Swimmer",
+  "description": "You have fishy fins that allow you to swim faster.",
   "type": "origins:attribute",
   "modifier": {
     "attribute": "additionalentityattributes:water_speed",

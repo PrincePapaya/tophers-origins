@@ -5,12 +5,15 @@
   "impact": 3,
   "order": 10,
   "powers": [
-    "origins:water_breathing",
+    "salmon:gills",
     "salmon:water",
     "salmon:fast_swimmer",
     "salmon:tiny",
     "salmon:air_swim",
-    "salmon:weak_limbs",
-    "salmon:air_swim_vignette"
+    "salmon:water_trail",
+    "salmon:fish_eyes",
+    "origins:aqua_affinity",
+    "origins:aquatic",
+    "origins:like_water"
   ]
 }

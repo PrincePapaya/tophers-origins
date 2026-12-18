@@ -1,0 +1,28 @@
+{
+  "type": "origins:multiple",
+  "name": "Gills",
+  "description": "You use water to breathe, instead of air.",
+  "keep_air_full": {
+    "type": "origins:action_over_time",
+    "interval": 10,
+    "entity_action": {
+      "type": "origins:gain_air",
+      "value": 300
+    }
+  },
+  "drown_when_empty": {
+    "type": "origins:action_over_time",
+    "interval": 20,
+    "entity_action": {
+      "type": "origins:damage",
+      "amount": 2,
+      "damage_type": "minecraft:drown"
+    },
+    "condition": {
+      "type": "origins:resource",
+      "resource": "salmon:water_resource",
+      "comparison": "==",
+      "compare_to": 0
+    }
+  }
+}

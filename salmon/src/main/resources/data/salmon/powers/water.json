@@ -39,5 +39,13 @@
       "fluid": "minecraft:water",
       "inverted": true
     }
+  },
+    "refill_on_respawn": {
+    "type": "origins:action_on_callback",
+    "entity_action_respawned": {
+      "type": "origins:change_resource",
+      "resource": "salmon:water_resource",
+      "change": 300
+    }
   }
 }
