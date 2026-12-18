@@ -5,7 +5,7 @@
   "hidden": true,
   "active_particles":{
     "type": "origins:particle",
-    "particle": "minecraft:falling_water",
+    "particle": "minecraft:dripping_water",
     "count": 1,
     "speed": 0.0,
     "force": true,
@@ -15,7 +15,7 @@
         "z": 0.5
     },
     "offset_y": 0.5,
-    "frequency": 3,
+    "frequency": 1,
     "visible_in_first_person": false,
     "visible_while_invisible": false,
     "condition": {

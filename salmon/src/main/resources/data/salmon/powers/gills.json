@@ -10,6 +10,30 @@
       "value": 300
     }
   },
+  "backtank_breathing": {
+    "type": "origins:water_breathing",
+    "condition": {
+      "type": "origins:and",
+      "conditions": [
+        {
+          "type": "origins:equipped_item",
+          "equipment_slot": "head",
+          "item_condition": {
+            "type": "origins:ingredient",
+            "ingredient": { "tag": "create_origins_compat:diving_helmets" }
+          }
+        },
+        {
+          "type": "origins:equipped_item",
+          "equipment_slot": "chest",
+          "item_condition": {
+            "type": "origins:ingredient",
+            "ingredient": { "tag": "create:pressurized_air_sources" }
+          }
+        }
+      ]
+    }
+  },
   "drown_when_empty": {
     "type": "origins:action_over_time",
     "interval": 20,
@@ -19,10 +43,20 @@
       "damage_type": "minecraft:drown"
     },
     "condition": {
-      "type": "origins:resource",
-      "resource": "salmon:water_resource",
-      "comparison": "==",
-      "compare_to": 0
+      "type": "origins:and",
+      "conditions": [
+        {
+          "type": "origins:resource",
+          "resource": "salmon:water_resource",
+          "comparison": "==",
+          "compare_to": 0
+        },
+        {
+          "type": "origins:status_effect",
+          "effect": "minecraft:water_breathing",
+          "inverted": true
+        }
+      ]
     }
   }
 }
