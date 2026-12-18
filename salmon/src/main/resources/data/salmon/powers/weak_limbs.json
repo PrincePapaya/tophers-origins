@@ -1,5 +1,6 @@
 {
   "type": "origins:simple",
   "name": "Weak Limbs",
-  "description": "You are unable to stand while outside of the water."
+  "description": "You are unable to stand while outside of the water.",
+  "hidden": true
 }
