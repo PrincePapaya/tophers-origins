@@ -1,0 +1,8 @@
+{
+  "name": "Lizard",
+  "description": "Description goes here.",
+  "icon": "minecraft:cactus",
+  "impact": 1,
+  "order": 11,
+  "powers": []
+}

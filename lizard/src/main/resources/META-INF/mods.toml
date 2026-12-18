@@ -1,0 +1,38 @@
+modLoader = "lowcodefml"
+loaderVersion = "[1,)"
+license = "All Rights Reserved"
+
+[[mods]]
+modId = "lizard"
+version = "0.1.0"
+displayName = "Lizard Origin"
+description = "Adds the Lizard origin to Origins."
+authors = "Topher"
+
+[[dependencies.lizard]]
+modId = "forge"
+mandatory = true
+versionRange = "[47.1.43,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.lizard]]
+modId = "minecraft"
+mandatory = true
+versionRange = "[1.20.1,1.20.2)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.lizard]]
+modId = "origins"
+mandatory = true
+versionRange = "*"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.lizard]]
+modId = "apoli"
+mandatory = true
+versionRange = "*"
+ordering = "AFTER"
+side = "BOTH"
