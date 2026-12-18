@@ -5,7 +5,7 @@
   "size_decrease":{
     "type":"origins:action_on_callback",
     "entity_action_chosen":{
-      "type":"origins_and",
+      "type":"origins:and",
       "actions":[
         {
           "type":"origins:execute_command",
@@ -26,7 +26,7 @@
       "command":"scale reset @s"
     },
     "entity_action_respawned":{
-      "type":"origins_and",
+      "type":"origins:and",
       "actions":[
         {
           "type":"origins:execute_command",

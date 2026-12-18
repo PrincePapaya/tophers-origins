@@ -9,61 +9,35 @@
     "hud_render": {
       "should_render": true,
       "sprite_location": "origins:textures/gui/resource_bar.png",
-      "bar_index": 2
+      "bar_index": 1
     },
     "start_value": 300
   },
   "charge_in_water":{
     "type": "origins:action_over_time",
-    "actions": [
-      {
+    "entity_action": {
         "type": "origins:change_resource",
-        "resource": "salmon:water",
+        "resource": "salmon:water_resource",
         "change": 10
-      }
-    ],
+      },
     "interval": 1,
     "condition": {
-      "type": "origins:and",
-      "conditions": [
-        {
-          "type": "origins:submerged_in",
-          "fluid": "minecraft:water"
-        },
-        {
-          "type": "origins:resource",
-          "resource": "salmon:water",
-          "comparison": "<",
-          "compare_to": 300
-        }
-      ]
+      "type": "origins:submerged_in",
+      "fluid": "minecraft:water"
     }
   },
   "drain_in_air":{
     "type": "origins:action_over_time",
-    "actions": [
-      {
+    "entity_action": {
         "type": "origins:change_resource",
-        "resource": "salmon:water",
+        "resource": "salmon:water_resource",
         "change": -5
-      }
-    ],
+      },
     "interval": 1,
     "condition": {
-      "type": "origins:and",
-      "conditions": [
-        {
-          "type": "origins:submerged_in",
-          "fluid": "minecraft:water",
-          "inverted": true
-        },
-        {
-          "type": "origins:resource",
-          "resource": "salmon:water",
-          "comparison": ">",
-          "compare_to": 0
-        }
-      ]
+      "type": "origins:submerged_in",
+      "fluid": "minecraft:water",
+      "inverted": true
     }
   }
 }

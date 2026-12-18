@@ -1,5 +1,22 @@
 {
-  "type": "origins:simple",
+  "type": "origins:swimming",
   "name": "Air Swim",
-  "description": "Swim straight out of the water and keep swimming through the air, or double jump on land to start. It works just like swimming in water and lasts until you land or run out of Water, which it uses up quickly."
+  "description": "Use water to swim straight through the air!",
+  "condition": {
+    "type": "origins:and",
+    "conditions": [
+      {
+        "type": "origins:fluid_height",
+        "fluid": "minecraft:water",
+        "comparison": "==",
+        "compare_to": 0
+      },
+      {
+        "type": "origins:resource",
+        "resource": "salmon:water_resource",
+        "comparison": ">",
+        "compare_to": 0
+      }
+    ]
+  }
 }
