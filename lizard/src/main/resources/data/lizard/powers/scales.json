@@ -1,6 +1,5 @@
 {
   "type": "origins:simple",
   "name": "Lizard Scales",
-  "description": "You have protective scales that provide resistance to damage.",
-  "hidden": true
+  "description": "You have protective scales that provide resistance to damage."
 }
