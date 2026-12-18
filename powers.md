@@ -5,6 +5,7 @@
 - hold breath
 - carnivore
 - temperature weakness (use the code that melts snow to determine whether you're warm, in addition to biome)
+- venomous bite
 
 ## Skulk
 - tremorsense
