@@ -73,6 +73,20 @@
       ]
     }
   },
+  "drink_water": {
+    "type": "origins:action_on_item_use",
+    "item_condition": {
+      "type": "origins:ingredient",
+      "ingredient": {
+        "item": "minecraft:potion"
+      }
+    },
+    "entity_action": {
+      "type": "origins:change_resource",
+      "resource": "salmon:water_resource",
+      "change": 100
+    }
+  },
   "refill_on_respawn": {
     "type": "origins:action_on_callback",
     "entity_action_respawned": {
