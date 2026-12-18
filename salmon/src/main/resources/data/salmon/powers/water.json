@@ -78,13 +78,13 @@
     "item_condition": {
       "type": "origins:ingredient",
       "ingredient": {
-        "item": "minecraft:potion"
+        "tag": "salmon:restores_water"
       }
     },
     "entity_action": {
       "type": "origins:change_resource",
       "resource": "salmon:water_resource",
-      "change": 100
+      "change": 200
     }
   },
   "refill_on_respawn": {

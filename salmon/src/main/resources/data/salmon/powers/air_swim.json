@@ -1,22 +1,72 @@
 {
-  "type": "origins:swimming",
+  "type": "origins:multiple",
   "name": "Air Swim",
   "description": "Use water to swim straight through the air!",
-  "condition": {
-    "type": "origins:and",
-    "conditions": [
-      {
-        "type": "origins:fluid_height",
-        "fluid": "minecraft:water",
-        "comparison": "==",
-        "compare_to": 0
-      },
-      {
-        "type": "origins:resource",
-        "resource": "salmon:water_resource",
-        "comparison": ">",
-        "compare_to": 0
-      }
-    ]
+  "swim": {
+    "type": "origins:swimming",
+    "condition": {
+      "type": "origins:and",
+      "conditions": [
+        {
+          "type": "origins:fluid_height",
+          "fluid": "minecraft:water",
+          "comparison": "==",
+          "compare_to": 0
+        },
+        {
+          "type": "origins:resource",
+          "resource": "salmon:water_resource",
+          "comparison": ">",
+          "compare_to": 0
+        }
+      ]
+    }
+  },
+  "rise": {
+    "type": "origins:active_self",
+    "key": {
+      "key": "key.jump",
+      "continuous": true
+    },
+    "cooldown": 1,
+    "hud_render": {
+      "should_render": false
+    },
+    "entity_action": {
+      "type": "origins:and",
+      "actions": [
+        {
+          "type": "origins:add_velocity",
+          "z": 0.45,
+          "space": "local",
+          "set": true
+        },
+        {
+          "type": "origins:add_velocity",
+          "y": 0.2,
+          "space": "world"
+        }
+      ]
+    },
+    "condition": {
+      "type": "origins:and",
+      "conditions": [
+        {
+          "type": "origins:swimming"
+        },
+        {
+          "type": "origins:fluid_height",
+          "fluid": "minecraft:water",
+          "comparison": "==",
+          "compare_to": 0
+        },
+        {
+          "type": "origins:resource",
+          "resource": "salmon:water_resource",
+          "comparison": ">",
+          "compare_to": 0
+        }
+      ]
+    }
   }
 }

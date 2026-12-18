@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:potion",
+    "minecraft:milk_bucket",
+    {
+      "id": "potionbundles:potion_bundle",
+      "required": false
+    }
+  ]
+}
