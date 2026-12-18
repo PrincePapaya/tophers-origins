@@ -1,5 +1,5 @@
 {
-  "type": "origins:simple",
+  "type": "origins:multiple",
   "name": "Water Trail",
   "description": "When you fly, you leave a trail of water behind you.",
   "hidden": true,
@@ -15,7 +15,7 @@
         "z": 0.5
     },
     "offset_y": 0.5,
-    "frequency": 5,
+    "frequency": 3,
     "visible_in_first_person": false,
     "visible_while_invisible": false,
     "condition": {

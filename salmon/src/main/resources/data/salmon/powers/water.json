@@ -18,7 +18,7 @@
     "entity_action": {
         "type": "origins:change_resource",
         "resource": "salmon:water_resource",
-        "change": 10
+        "change": 15
       },
     "interval": 1,
     "condition": {
@@ -31,7 +31,7 @@
     "entity_action": {
         "type": "origins:change_resource",
         "resource": "salmon:water_resource",
-        "change": -5
+        "change": -1
       },
     "interval": 1,
     "condition": {
@@ -40,7 +40,30 @@
       "inverted": true
     }
   },
-    "refill_on_respawn": {
+  "extra_drain_air_swimming":{
+    "type": "origins:action_over_time",
+    "entity_action": {
+        "type": "origins:change_resource",
+        "resource": "salmon:water_resource",
+        "change": -5
+      },
+    "interval": 1,
+    "condition": {
+      "type": "origins:and",
+      "conditions": [
+        {
+          "type": "origins:swimming"
+        },
+        {
+          "type": "origins:fluid_height",
+          "fluid": "minecraft:water",
+          "comparison": "==",
+          "compare_to": 0
+        }
+      ]
+    }
+  },
+  "refill_on_respawn": {
     "type": "origins:action_on_callback",
     "entity_action_respawned": {
       "type": "origins:change_resource",

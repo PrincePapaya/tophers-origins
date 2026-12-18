@@ -2,13 +2,10 @@
   "type": "origins:multiple",
   "name": "Fish Eyes",
   "description": "You can see clearly underwater, but your vision is tinted out of it.",
-  "night_vision": {
-    "type": "origins:night_vision",
-    "strength": 1.0,
-    "condition": {
-      "type": "origins:submerged_in",
-      "fluid": "minecraft:water"
-    }
+  "no_water_fog": {
+    "type": "origins:modify_camera_submersion",
+    "from": "water",
+    "to": "none"
   },
   "dry_overlay": {
     "type": "origins:overlay",
