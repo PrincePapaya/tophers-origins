@@ -1,0 +1,100 @@
+{
+  "type": "origins:active_self",
+  "name": "Water Jet",
+  "description": "Hold [Primary] to fire your water in a jet in front of you.",
+  "key": {
+    "key": "key.origins.primary_active",
+    "continuous": true
+  },
+  "cooldown": 2,
+  "hud_render": {
+    "should_render": false
+  },
+  "condition": {
+    "type": "origins:resource",
+    "resource": "salmon:water_resource",
+    "comparison": ">=",
+    "compare_to": 3
+  },
+  "entity_action": {
+    "type": "origins:and",
+    "actions": [
+      {
+        "type": "origins:change_resource",
+        "resource": "salmon:water_resource",
+        "change": -3
+      },
+      {
+        "type": "origins:raycast",
+        "distance": 8.0,
+        "block": true,
+        "entity": false,
+        "shape_type": "collider",
+        "fluid_handling": "none",
+        "command_along_ray": "particle minecraft:bubble_pop ^ ^-0.2 ^0.5 0.08 0.08 0.08 0.02 3",
+        "command_step": 0.5,
+        "command_along_ray_only_on_hit": false
+      },
+      {
+        "type": "origins:raycast",
+        "distance": 8.0,
+        "block": true,
+        "entity": false,
+        "shape_type": "collider",
+        "fluid_handling": "none",
+        "command_along_ray": "fill ~-1 ~-1 ~-1 ~1 ~1 ~1 minecraft:air replace #minecraft:fire",
+        "command_step": 1.0,
+        "command_along_ray_only_on_hit": false
+      },
+      {
+        "type": "origins:raycast",
+        "distance": 8.0,
+        "block": true,
+        "entity": false,
+        "shape_type": "collider",
+        "fluid_handling": "none",
+        "command_along_ray": "execute positioned ~-0.5 ~-0.5 ~-0.5 run damage @e[type=#salmon:hurt_by_water,dx=0,dy=0,dz=0,limit=1,sort=nearest] 2 minecraft:drown by @s",
+        "command_step": 1.0,
+        "command_along_ray_only_on_hit": false
+      },
+      {
+        "type": "origins:raycast",
+        "distance": 8.0,
+        "block": true,
+        "entity": true,
+        "shape_type": "collider",
+        "fluid_handling": "none",
+        "bientity_condition": {
+          "type": "origins:target_condition",
+          "condition": {
+            "type": "origins:power",
+            "power": "origins:water_vulnerability"
+          }
+        },
+        "bientity_action": {
+          "type": "origins:damage",
+          "amount": 2,
+          "damage_type": "origins:hurt_by_water"
+        }
+      },
+      {
+        "type": "origins:raycast",
+        "distance": 8.0,
+        "block": true,
+        "entity": true,
+        "shape_type": "collider",
+        "fluid_handling": "none",
+        "bientity_condition": {
+          "type": "origins:target_condition",
+          "condition": { "type": "origins:living"}
+        },
+        "bientity_action": {
+          "type": "origins:add_velocity",
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.2
+        }
+      }
+    ]
+  }
+}
