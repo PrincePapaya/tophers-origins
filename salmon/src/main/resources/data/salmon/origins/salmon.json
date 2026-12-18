@@ -1,22 +1,17 @@
 {
   "name": "Salmon",
-  "description": "A small, quick fish who has learned to walk on land, but still needs the water to breathe.",
-  "icon": {
-    "item": "minecraft:salmon"
-  },
+  "description": "The salmon have learned not only to swim upstream, but to swim through the air.",
+  "icon": "minecraft:salmon",
   "impact": 3,
-  "order": 100,
+  "order": 10,
   "powers": [
-    "salmon:gills",
+    "origins:water_breathing",
     "salmon:water",
     "salmon:land_breathing",
-    "salmon:free_refill",
     "salmon:fast_swimmer",
     "salmon:tiny",
-    "salmon:tiny_reset",
-    "salmon:fragile",
     "salmon:air_swim",
-    "salmon:out_of_water",
+    "salmon:weak_limbs",
     "salmon:air_swim_vignette"
   ]
 }

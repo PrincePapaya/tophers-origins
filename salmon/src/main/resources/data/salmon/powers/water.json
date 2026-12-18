@@ -1,5 +1,69 @@
 {
-  "type": "origins:simple",
-  "name": "Water",
-  "description": "Your water supply, shown where your air bubbles would be. You breathe it on land and spend it to swim through the air. It refills in water, and always in creative."
+  "name": "Water Storage",
+  "description": "Your water supply, which you use both to breathe and fly through the sky.",
+  "type": "origins:multiple",
+  "resource":{
+    "type": "origins:resource",
+    "min": 0,
+    "max": 300,
+    "hud_render": {
+      "should_render": true,
+      "sprite_location": "origins:textures/gui/community/spiderkolo/resource_bar_03.png",
+      "bar_index": 7
+    },
+    "start_value": 300
+  },
+  "charge_in_water":{
+    "type": "origins:action_over_time",
+    "actions": [
+      {
+        "type": "origins:change_resource",
+        "resource": "salmon:water",
+        "change": 10
+      }
+    ],
+    "interval": 1,
+    "condition": {
+      "type": "origins:and",
+      "conditions": [
+        {
+          "type": "origins:in_tag",
+          "tag": "minecraft:water"
+        },
+        {
+          "type": "origins:resource",
+          "resource": "salmon:water",
+          "comparison": "<",
+          "compare_to": 300
+        }
+      ]
+    }
+  },
+  "drain_in_air":{
+    "type": "origins:action_over_time",
+    "actions": [
+      {
+        "type": "origins:change_resource",
+        "resource": "salmon:water",
+        "change": -5
+      }
+    ],
+    "interval": 1,
+    "condition": {
+      "type": "origins:and",
+      "conditions": [
+        {
+          "type": "origins:in_tag",
+          "tag": "minecraft:water",
+          "inverted": true
+        },
+        {
+          "type": "origins:resource",
+          "resource": "salmon:water",
+          "comparison": ">",
+          "compare_to": 0
+        }
+      ]
+    }
+  }
 }
