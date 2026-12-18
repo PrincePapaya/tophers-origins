@@ -25,6 +25,12 @@
         "change": -3
       },
       {
+        "type": "origins:play_sound",
+        "sound": "minecraft:entity.generic.swim",
+        "volume": 0.2,
+        "pitch": 1.0
+      },
+      {
         "type": "origins:raycast",
         "distance": 8.0,
         "block": true,
@@ -92,7 +98,7 @@
           "type": "origins:add_velocity",
           "x": 0.0,
           "y": 0.0,
-          "z": 0.2
+          "z": 0.3
         }
       }
     ]
