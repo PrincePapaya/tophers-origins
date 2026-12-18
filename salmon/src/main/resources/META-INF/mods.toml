@@ -1,10 +1,10 @@
-modLoader = "javafml"
-loaderVersion = "[47,)"
+modLoader = "lowcodefml"
+loaderVersion = "[1,)"
 license = "All Rights Reserved"
 
 [[mods]]
 modId = "salmon"
-version = "1.12.0"
+version = "1.13.0"
 displayName = "Salmon Origin"
 description = "Adds the Salmon origin to Origins."
 authors = "Topher"
