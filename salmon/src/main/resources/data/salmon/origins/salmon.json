@@ -1,7 +1,10 @@
 {
-  "name": "Salmon",
-  "description": "The salmon have learned not only to swim upstream, but to swim through the air.",
-  "icon": "minecraft:salmon",
+  "name": "Super Salmon",
+  "description": "The super salmon has learned not only to swim upstream, but to swim through the air.",
+  "icon": {
+    "item": "minecraft:salmon",
+    "tag": "{Enchantments:[{}]}"
+  },
   "impact": 3,
   "order": 10,
   "powers": [
