@@ -1,5 +1,10 @@
 {
-  "type": "origins:simple",
+  "type": "origins:attribute",
   "name": "Lizard Scales",
-  "description": "You have protective scales that provide resistance to damage."
+  "description": "You have protective scales that provide resistance to damage.",
+    "modifier": {
+    "attribute": "minecraft:generic.armor",
+    "value": 2.0,
+    "operation": "addition"
+  }
 }

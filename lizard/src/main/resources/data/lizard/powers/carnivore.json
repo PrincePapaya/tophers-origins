@@ -1,0 +1,12 @@
+{
+    "type": "origins:prevent_item_use",
+    "name": "Carnivore",
+    "description": "You are a carnivore and can only eat meat.",
+    "item_condition": {
+        "type": "origins:ingredient",
+        "ingredient": {
+            "tag": "forge:meat"
+        },
+        "inverted": true
+    }
+}

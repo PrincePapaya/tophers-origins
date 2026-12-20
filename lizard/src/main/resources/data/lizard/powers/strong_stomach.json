@@ -1,5 +1,10 @@
 {
-  "type": "origins:simple",
+  "type": "origins:effect_immunity",
   "name": "Strong Stomach",
-  "description": "You have a strong stomach that can digest anything."
+  "description": "You have a strong stomach that can digest anything.",
+  "effects": [
+    "minecraft:poison",
+    "minecraft:hunger",
+    "minecraft:nausea"
+  ]
 }
