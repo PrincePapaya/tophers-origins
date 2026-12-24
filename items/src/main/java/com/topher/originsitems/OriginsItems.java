@@ -12,6 +12,8 @@ public class OriginsItems {
     /** Must match mod_id in gradle.properties. */
     public static final String MOD_ID = "origins_items";
 
+    // Newer Forge builds suggest a different way to get the event bus, but this one also works on older 47.x servers.
+    @SuppressWarnings("removal")
     public OriginsItems() {
         IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
         ModItems.ITEMS.register(modBus);
