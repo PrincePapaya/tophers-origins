@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    { "item": "minecraft:phantom_membrane" }
+  ],
+  "result": { "item": "origins_items:phantom_paste" }
+}

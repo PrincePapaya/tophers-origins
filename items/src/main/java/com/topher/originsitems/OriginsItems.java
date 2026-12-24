@@ -1,0 +1,26 @@
+package com.topher.originsitems;
+
+import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+
+/** The mod's starting point. Forge creates this once while the game loads. */
+@Mod(OriginsItems.MOD_ID)
+public class OriginsItems {
+    /** Must match mod_id in gradle.properties. */
+    public static final String MOD_ID = "origins_items";
+
+    public OriginsItems() {
+        IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
+        ModItems.ITEMS.register(modBus);
+        modBus.addListener(this::addToCreativeTabs);
+    }
+
+    private void addToCreativeTabs(BuildCreativeModeTabContentsEvent event) {
+        if (event.getTabKey() == CreativeModeTabs.INGREDIENTS) {
+            event.accept(ModItems.PHANTOM_PASTE);
+        }
+    }
+}
