@@ -1,3 +1,5 @@
 {
-  "item.origins_items.phantom_paste": "Phantom Paste"
+  "item.origins_items.phantom_paste": "Phantom Paste",
+  "item.origins_items.phantom_paste.tooltip": "Right-click a block to paste it. Left-click a pasted block to remove the paste. Hold it in your off hand to paste blocks as you place them.",
+  "message.origins_items.phantom_paste.already_pasted": "This block already has Phantom Paste"
 }

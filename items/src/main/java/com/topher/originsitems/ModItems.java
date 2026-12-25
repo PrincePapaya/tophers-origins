@@ -1,5 +1,6 @@
 package com.topher.originsitems;
 
+import com.topher.originsitems.paste.PhantomPasteItem;
 import net.minecraft.world.item.Item;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -11,5 +12,5 @@ public class ModItems {
             DeferredRegister.create(ForgeRegistries.ITEMS, OriginsItems.MOD_ID);
 
     public static final RegistryObject<Item> PHANTOM_PASTE =
-            ITEMS.register("phantom_paste", () -> new Item(new Item.Properties()));
+            ITEMS.register("phantom_paste", () -> new PhantomPasteItem(new Item.Properties().durability(64)));
 }

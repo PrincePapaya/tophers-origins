@@ -1,5 +1,6 @@
 package com.topher.originsitems;
 
+import com.topher.originsitems.paste.PasteNetwork;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -17,6 +18,7 @@ public class OriginsItems {
     public OriginsItems() {
         IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
         ModItems.ITEMS.register(modBus);
+        PasteNetwork.register();
         modBus.addListener(this::addToCreativeTabs);
     }
 

@@ -1,8 +1,23 @@
 {
-  "type": "minecraft:crafting_shapeless",
+  "type": "minecraft:crafting_shaped",
   "category": "misc",
-  "ingredients": [
-    { "item": "minecraft:phantom_membrane" }
+  "key": {
+    "A": {
+      "tag": "forge:phantom_membrane"
+    },
+    "N": {
+      "tag": "forge:nuggets/iron"
+    },
+    "S": {
+      "tag": "forge:plates/iron"
+    }
+  },
+  "pattern": [
+    "AS",
+    "NA"
   ],
-  "result": { "item": "origins_items:phantom_paste" }
+  "result": {
+    "item": "origins_items:phantom_paste"
+  },
+  "show_notification": true
 }
