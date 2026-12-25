@@ -25,6 +25,8 @@ public class OriginsItems {
     private void addToCreativeTabs(BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() == CreativeModeTabs.INGREDIENTS) {
             event.accept(ModItems.PHANTOM_PASTE);
+        } else if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
+            event.accept(ModItems.SACRIFICE_DAGGER);
         }
     }
 }

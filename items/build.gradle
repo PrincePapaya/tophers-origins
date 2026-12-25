@@ -21,6 +21,8 @@ minecraft {
             // Lets the mixins inside Origins, Apoli and Calio work with readable names.
             property 'mixin.env.remapRefMap', 'true'
             property 'mixin.env.refMapRemappingFile', "${buildDir}/createSrgToMcp/output.srg"
+            // Loads this mod's own mixins (the jar loads them through MixinConfigs below).
+            arg '-mixin.config=origins_items.mixins.json'
             mods {
                 "${mod_id}" {
                     source sourceSets.main
@@ -78,6 +80,8 @@ tasks.named('processResources', ProcessResources) {
 }
 
 tasks.named('jar', Jar) {
+    // Tells Forge to load this mod's mixins, which stop phasing through pasted blocks.
+    manifest.attributes('MixinConfigs': 'origins_items.mixins.json')
     // Turns the readable names back into the ones a real server uses.
     finalizedBy 'reobfJar'
 }

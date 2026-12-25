@@ -6,6 +6,7 @@ import it.unimi.dsi.fastutil.longs.LongSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
 
 /**
@@ -33,6 +34,16 @@ public class PhantomPasteData extends SavedData {
     public CompoundTag save(CompoundTag tag) {
         tag.putLongArray("Positions", positions.toLongArray());
         return tag;
+    }
+
+    /**
+     * Whether a block is pasted, on either side: the server's saved list, or on a player's game, the copy it was sent.
+     */
+    public static boolean isPasted(Level level, BlockPos pos) {
+        if (level instanceof ServerLevel serverLevel) {
+            return get(serverLevel).isPasted(pos);
+        }
+        return level.isClientSide && ClientPasteData.isPasted(pos);
     }
 
     public boolean isPasted(BlockPos pos) {

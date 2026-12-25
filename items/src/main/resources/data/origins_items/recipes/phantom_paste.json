@@ -3,7 +3,7 @@
   "category": "misc",
   "key": {
     "A": {
-      "tag": "forge:phantom_membrane"
+      "item": "minecraft:phantom_membrane"
     },
     "N": {
       "tag": "forge:nuggets/iron"

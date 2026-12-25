@@ -32,10 +32,7 @@ public final class PasteEvents {
         }
         Level level = event.getLevel();
         BlockPos pos = event.getPos();
-        boolean pasted = level instanceof ServerLevel serverLevel
-                ? PhantomPasteData.get(serverLevel).isPasted(pos)
-                : ClientPasteData.isPasted(pos);
-        if (!pasted) {
+        if (!PhantomPasteData.isPasted(level, pos)) {
             return;
         }
 

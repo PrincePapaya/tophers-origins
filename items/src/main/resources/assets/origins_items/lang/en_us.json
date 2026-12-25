@@ -1,5 +1,10 @@
 {
   "item.origins_items.phantom_paste": "Phantom Paste",
   "item.origins_items.phantom_paste.tooltip": "Right-click a block to paste it. Left-click a pasted block to remove the paste. Hold it in your off hand to paste blocks as you place them.",
-  "message.origins_items.phantom_paste.already_pasted": "This block already has Phantom Paste"
+  "message.origins_items.phantom_paste.already_pasted": "This block already has Phantom Paste",
+  "item.origins_items.sacrifice_dagger": "Sacrifice Dagger",
+  "item.origins_items.sacrifice_dagger.tooltip": "Right-click to give up your origin and become Human. The dagger breaks.",
+  "message.origins_items.sacrifice_dagger.already_human": "You are already Human",
+  "message.origins_items.sacrifice_dagger.no_human": "The Human origin is missing from this world",
+  "message.origins_items.sacrifice_dagger.sacrificed": "You gave up your origin and became Human"
 }
