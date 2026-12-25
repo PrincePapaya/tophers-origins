@@ -5,7 +5,7 @@ A Forge 1.20.1 mod that adds new items to Origins.
 | Item | Recipe | Notes |
 | --- | --- | --- |
 | Phantom Paste | 2 phantom membranes, 1 iron nugget and 1 iron plate (`AS` / `NA`). Iron plates come from Create. Unlocked in the recipe book when you pick up a phantom membrane. | Right-click a block to paste it. Has 64 durability: each pasted block uses 1, and it breaks when it runs out. Left-click a pasted block while holding paste to remove it. Blocks can't be broken while holding paste in your main hand. Placing a block with paste in your off hand pastes that block too. Holding paste outlines every pasted block within 64 blocks in thick purple lines; touching pasted blocks share one outline. Pasting does nothing else yet. Looks like an enchanted glow ink sac for now. |
-| Sacrifice Dagger | 1 stick, 1 iron ingot and 1 spider eye, anywhere in the crafting grid. Unlocked in the recipe book when you pick up a spider eye. | Right-click to give up your origin: you become Human and the dagger breaks with the elder guardian's curse sound (it's kept in creative). Does nothing if you're already Human or haven't chosen an origin. Only changes the main Origin layer. Looks like an enchanted ghast tear for now. |
+| Sacrifice Dagger | None: creative mode or `/give` only. | Right-click to give up your origin: you become Human and the dagger breaks with the elder guardian's curse sound (it's kept in creative). Does nothing if you're already Human or haven't chosen an origin. Only changes the main Origin layer. Looks like an enchanted ghast tear for now. |
 
 ## Opening it in VS Code
 1. Install the **Extension Pack for Java** and **Gradle for Java** extensions (VS Code suggests them when you open the folder).
