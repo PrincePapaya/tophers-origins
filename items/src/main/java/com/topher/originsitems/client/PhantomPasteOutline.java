@@ -10,7 +10,6 @@ import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
@@ -25,11 +24,12 @@ import org.joml.Matrix4f;
 /**
  * While the player holds Phantom Paste, outlines every pasted block near them.
  * Pasted blocks that touch share one outline: only the edges on the outside of the group are drawn.
+ * The outline is thick and purple (see {@link PasteOutlineRenderType}).
  */
 @Mod.EventBusSubscriber(modid = OriginsItems.MOD_ID, value = Dist.CLIENT)
 public final class PhantomPasteOutline {
-    /** Pale phantom blue. */
-    private static final float RED = 0.62F, GREEN = 0.78F, BLUE = 1.0F, ALPHA = 1.0F;
+    /** Purple. */
+    private static final float RED = 0.68F, GREEN = 0.28F, BLUE = 1.0F, ALPHA = 1.0F;
     /** Edges further than this many blocks from the camera aren't drawn. */
     private static final double RANGE = 64;
 
@@ -62,7 +62,7 @@ public final class PhantomPasteOutline {
         Matrix4f matrix = pose.pose();
         Matrix3f normal = pose.normal();
         MultiBufferSource.BufferSource buffers = minecraft.renderBuffers().bufferSource();
-        VertexConsumer lines = buffers.getBuffer(RenderType.lines());
+        VertexConsumer lines = buffers.getBuffer(PasteOutlineRenderType.OUTLINE);
 
         for (int i = 0; i < edges.length; i += 4) {
             // Worked out relative to the camera in doubles, so lines stay steady far from the world's centre.
@@ -79,7 +79,7 @@ public final class PhantomPasteOutline {
             lines.vertex(matrix, (float) (x + dx), (float) (y + dy), (float) (z + dz))
                     .color(RED, GREEN, BLUE, ALPHA).normal(normal, dx, dy, dz).endVertex();
         }
-        buffers.endBatch(RenderType.lines());
+        buffers.endBatch(PasteOutlineRenderType.OUTLINE);
     }
 
     @SubscribeEvent

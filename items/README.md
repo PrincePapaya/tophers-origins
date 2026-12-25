@@ -4,7 +4,7 @@ A Forge 1.20.1 mod that adds new items to Origins.
 
 | Item | Recipe | Notes |
 | --- | --- | --- |
-| Phantom Paste | 1 phantom membrane, anywhere in the crafting grid | Right-click a block to paste it. Has 64 durability: each pasted block uses 1, and it breaks when it runs out. Left-click a pasted block while holding paste to remove it. Placing a block with paste in your off hand pastes that block too. Holding paste outlines every pasted block within 64 blocks; touching pasted blocks share one outline. Pasting does nothing else yet. Looks like an enchanted glow ink sac for now. |
+| Phantom Paste | 1 phantom membrane, anywhere in the crafting grid | Right-click a block to paste it. Has 64 durability: each pasted block uses 1, and it breaks when it runs out. Left-click a pasted block while holding paste to remove it. Blocks can't be broken while holding paste in your main hand. Placing a block with paste in your off hand pastes that block too. Holding paste outlines every pasted block within 64 blocks in thick purple lines; touching pasted blocks share one outline. Pasting does nothing else yet. Looks like an enchanted glow ink sac for now. |
 
 ## Opening it in VS Code
 1. Install the **Extension Pack for Java** and **Gradle for Java** extensions (VS Code suggests them when you open the folder).

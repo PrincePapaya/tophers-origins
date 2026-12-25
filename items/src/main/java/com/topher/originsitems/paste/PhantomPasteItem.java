@@ -15,6 +15,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.util.RandomSource;
 import org.jetbrains.annotations.Nullable;
 
@@ -66,6 +67,15 @@ public class PhantomPasteItem extends Item {
         } else if (stack.hurt(1, random, null)) {
             stack.shrink(1);
         }
+    }
+
+    /**
+     * Blocks can't be broken while holding paste in the main hand, like Create's super glue,
+     * so removing paste never breaks the block by accident.
+     */
+    @Override
+    public boolean canAttackBlock(BlockState state, Level level, BlockPos pos, Player player) {
+        return false;
     }
 
     /** Always has the enchantment glint, to tell it apart from vanilla glow ink sacs. */
