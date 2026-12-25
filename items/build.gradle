@@ -1,0 +1,87 @@
+plugins {
+    id 'java'
+    id 'eclipse' // VS Code's Java extension reads this too
+    id 'net.minecraftforge.gradle' version '[6.0.24,6.2)'
+}
+
+version = mod_version
+group = mod_group_id
+base.archivesName = mod_id
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+minecraft {
+    mappings channel: 'official', version: minecraft_version
+    copyIdeResources = true
+
+    runs {
+        configureEach {
+            workingDirectory project.file('run')
+            property 'forge.logging.console.level', 'info'
+            // Lets the mixins inside Origins, Apoli and Calio work with readable names.
+            property 'mixin.env.remapRefMap', 'true'
+            property 'mixin.env.refMapRemappingFile', "${buildDir}/createSrgToMcp/output.srg"
+            mods {
+                "${mod_id}" {
+                    source sourceSets.main
+                }
+            }
+        }
+
+        client {}
+
+        server {
+            workingDirectory project.file('run-server')
+            args '--nogui'
+        }
+    }
+}
+
+repositories {
+    maven {
+        name = 'Ladysnake (Origins, Apoli, Calio)'
+        url = 'https://maven.ladysnake.org/releases'
+        content { includeGroup 'io.github.edwinmindcraft' }
+    }
+    maven {
+        name = 'Modrinth (Additional Entity Attributes)'
+        url = 'https://api.modrinth.com/maven'
+        content { includeGroup 'maven.modrinth' }
+    }
+    maven {
+        name = 'TheIllusiveC4 (Caelus)'
+        url = 'https://maven.theillusivec4.top'
+        content { includeGroup 'top.theillusivec4.caelus' }
+    }
+}
+
+dependencies {
+    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+
+    implementation fg.deobf("io.github.edwinmindcraft:origins-forge:${minecraft_version}-${origins_version}")
+    implementation fg.deobf("io.github.edwinmindcraft:apoli-forge:${minecraft_version}-${apoli_version}")
+    implementation fg.deobf("io.github.edwinmindcraft:calio-forge:${minecraft_version}-${calio_version}")
+
+    // Origins needs these to start, but this mod doesn't use them directly.
+    runtimeOnly fg.deobf("maven.modrinth:additionalentityattributes-forge:${additional_entity_attributes_version}+${minecraft_version}")
+    runtimeOnly fg.deobf("top.theillusivec4.caelus:caelus-forge:${caelus_version}+1.20")
+}
+
+// Fills in the ${...} values in mods.toml from gradle.properties.
+tasks.named('processResources', ProcessResources) {
+    var values = [
+            mod_id: mod_id, mod_name: mod_name, mod_version: mod_version,
+            mod_authors: mod_authors, mod_license: mod_license, mod_description: mod_description,
+    ]
+    inputs.properties values
+    filesMatching('META-INF/mods.toml') { expand values }
+}
+
+tasks.named('jar', Jar) {
+    // Turns the readable names back into the ones a real server uses.
+    finalizedBy 'reobfJar'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
