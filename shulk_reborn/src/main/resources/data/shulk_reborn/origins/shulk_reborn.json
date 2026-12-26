@@ -4,5 +4,12 @@
   "icon": "minecraft:shulker_shell",
   "impact": 1,
   "order": 12,
-  "powers": []
+  "powers": [
+    "shulk_reborn:encase",
+    "shulk_reborn:shell",
+    "shulk_reborn:long_reach",
+    "shulk_reborn:stubby_legs",
+    "shulk_reborn:squishy_body",
+    "shulk_reborn:hydrophobic"
+  ]
 }

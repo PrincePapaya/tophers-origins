@@ -1,13 +1,15 @@
 {
-  "type": "origins:attribute",
+  "type": "origins:conditioned_attribute",
   "name": "Shulker Shell",
   "description": "While in your shell, you get protection from the elements.",
     "modifier": {
     "attribute": "minecraft:generic.armor",
     "value": 12.0,
     "operation": "addition"
-  }, "condition": {
+  }, 
+  "tick_rate": 5,
+  "condition": {
     "type": "origins:power_active",
-    "power": "shulk_reborn:encasing"
+    "power": "shulk_reborn:encase"
   }
 }

@@ -1,0 +1,15 @@
+{
+  "type": "origins:conditioned_attribute",
+  "modifier": {
+    "name": "Stubby Legs",
+    "attribute": "minecraft:generic.movement_speed",
+    "value": -0.25,
+    "operation": "multiply_total"
+  },
+  "tick_rate": 5,
+  "condition": {
+    "type": "origins:power_active",
+    "power": "shulk_reborn:encase",
+    "inverted": true
+  }
+}

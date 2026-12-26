@@ -1,5 +1,7 @@
 {
   "type": "origins:toggle",
+  "name": "Encase",
+  "description": "Toggle your shulker shell to protect yourself and stay in place.",
   "key": {
     "key": "key.origins.secondary_active",
     "continuous": false

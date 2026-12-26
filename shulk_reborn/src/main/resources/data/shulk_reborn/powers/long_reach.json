@@ -1,20 +1,22 @@
 {
-  "type": "origins:attribute",
+  "type": "origins:conditioned_attribute",
   "modifiers": [
     {
-      "name": "Extra Reach block reach",
-      "attribute": "reach-entity-attributes:reach",
-      "value": 2.0,
+      "name": "Extra block reach",
+      "attribute": "forge:block_reach",
+      "value": 4.0,
       "operation": "addition"
     },
     {
-      "name": "Extra Reach entity reach",
-      "attribute": "reach-entity-attributes:attack_range",
-      "value": 2.0,
+      "name": "Extra entity reach",
+      "attribute": "forge:entity_reach",
+      "value": 4.0,
       "operation": "addition"
     }
-  ], "condition": {
+  ],
+  "tick_rate": 5,
+  "condition": {
     "type": "origins:power_active",
-    "power": "shulk_reborn:encasing"
+    "power": "shulk_reborn:encase"
   }
 }

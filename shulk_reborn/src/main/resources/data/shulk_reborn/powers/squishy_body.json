@@ -1,0 +1,15 @@
+{
+  "type": "origins:modify_damage_taken",
+  "name": "Squishy Body",
+  "description": "Your soft body takes 50% more damage while out of its shell.",
+  "modifier": {
+    "name": "Squishy Body",
+    "value": 0.5,
+    "operation": "multiply_base"
+  },
+  "condition": {
+    "type": "origins:power_active",
+    "power": "shulk_reborn:encase",
+    "inverted": true
+  }
+}
