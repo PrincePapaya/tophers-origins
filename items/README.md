@@ -4,7 +4,7 @@ A Forge 1.20.1 mod that adds new items to Origins.
 
 | Item | Recipe | Notes |
 | --- | --- | --- |
-| Phantom Paste | 2 phantom membranes, 1 iron nugget and 1 iron plate (`AS` / `NA`). Iron plates come from Create. Unlocked in the recipe book when you pick up a phantom membrane. | Right-click a block to paste it. Has 64 durability: each pasted block uses 1, and it breaks when it runs out. Left-click a pasted block while holding paste to remove it. Blocks can't be broken while holding paste in your main hand. Placing a block with paste in your off hand pastes that block too. Holding paste outlines every pasted block within 64 blocks in thick purple lines; touching pasted blocks share one outline. Pasting does nothing else yet. Looks like an enchanted glow ink sac for now. |
+| Phantom Paste | 2 phantom membranes, 1 iron nugget and 1 iron plate (`AS` / `NA`). Iron plates come from Create. Unlocked in the recipe book when you pick up a phantom membrane. | Right-click a block to paste it. Has 64 durability: each pasted block uses 1, and it breaks when it runs out. Left-click a pasted block while holding paste to remove it. Blocks can't be broken while holding paste in your main hand. Placing a block with paste in your off hand pastes that block too. Holding paste, or being a phantomized Phantom, outlines every pasted block within 64 blocks in thick purple lines; touching pasted blocks share one outline. Phantomized Phantoms can't phase through pasted blocks, as with obsidian. Looks like an enchanted glow ink sac for now. |
 | Sacrifice Dagger | None: creative mode or `/give` only. | Right-click to give up your origin: you become Human and the dagger breaks with the elder guardian's curse sound (it's kept in creative). Does nothing if you're already Human or haven't chosen an origin. Only changes the main Origin layer. Looks like an enchanted ghast tear for now. |
 
 ## Opening it in VS Code
@@ -29,7 +29,7 @@ The jar goes in the `mods` folder on the server and on every client, next to Ori
 - `src/main/java/com/topher/originsitems/ModItems.java`: the list of items.
 - `src/main/java/com/topher/originsitems/OriginsItems.java`: the mod's starting point, and the creative tab entry.
 - `src/main/java/com/topher/originsitems/paste/`: Phantom Paste: the item, the saved list of pasted blocks (one per dimension), and syncing it to players.
-- `src/main/java/com/topher/originsitems/client/PhantomPasteOutline.java`: draws the outline while you hold paste.
+- `src/main/java/com/topher/originsitems/client/PhantomPasteOutline.java`: draws the outline while you hold paste or are phantomized.
 - `src/main/java/com/topher/originsitems/dagger/`: the Sacrifice Dagger.
 - `src/main/java/com/topher/originsitems/mixin/`: changes to other mods' code. `PhasingPowerMixin` stops phasing through pasted blocks.
 - `src/main/resources/data/origins_items/recipes/`: crafting recipes.

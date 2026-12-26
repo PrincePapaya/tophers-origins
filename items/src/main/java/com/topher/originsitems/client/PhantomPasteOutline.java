@@ -5,6 +5,8 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.topher.originsitems.ModItems;
 import com.topher.originsitems.OriginsItems;
 import com.topher.originsitems.paste.ClientPasteData;
+import io.github.edwinmindcraft.apoli.api.component.IPowerContainer;
+import io.github.edwinmindcraft.apoli.common.registry.ApoliPowers;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
@@ -22,7 +24,7 @@ import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
 /**
- * While the player holds Phantom Paste, outlines every pasted block near them.
+ * While the player holds Phantom Paste, or is phasing (a phantomized Phantom), outlines every pasted block near them.
  * Pasted blocks that touch share one outline: only the edges on the outside of the group are drawn.
  * The outline is thick and purple (see {@link PasteOutlineRenderType}).
  */
@@ -46,7 +48,7 @@ public final class PhantomPasteOutline {
         }
         Minecraft minecraft = Minecraft.getInstance();
         Player player = minecraft.player;
-        if (player == null || !isHoldingPaste(player)) {
+        if (player == null || !canSeePaste(player)) {
             return;
         }
         if (builtVersion != ClientPasteData.version()) {
@@ -85,6 +87,10 @@ public final class PhantomPasteOutline {
     @SubscribeEvent
     public static void onLogOut(ClientPlayerNetworkEvent.LoggingOut event) {
         ClientPasteData.clear();
+    }
+
+    private static boolean canSeePaste(Player player) {
+        return isHoldingPaste(player) || IPowerContainer.hasPower(player, ApoliPowers.PHASING.get());
     }
 
     private static boolean isHoldingPaste(Player player) {
