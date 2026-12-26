@@ -1,0 +1,38 @@
+modLoader = "lowcodefml"
+loaderVersion = "[1,)"
+license = "All Rights Reserved"
+
+[[mods]]
+modId = "shulk_reborn"
+version = "0.1.0"
+displayName = "Shulk Reborn Origin"
+description = "Adds the Shulk Reborn origin to Origins."
+authors = "Topher"
+
+[[dependencies.shulk_reborn]]
+modId = "forge"
+mandatory = true
+versionRange = "[47.1.43,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.shulk_reborn]]
+modId = "minecraft"
+mandatory = true
+versionRange = "[1.20.1,1.20.2)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.shulk_reborn]]
+modId = "origins"
+mandatory = true
+versionRange = "*"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.shulk_reborn]]
+modId = "apoli"
+mandatory = true
+versionRange = "*"
+ordering = "AFTER"
+side = "BOTH"

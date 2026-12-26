@@ -1,0 +1,8 @@
+{
+  "name": "Shulk Reborn",
+  "description": "Description goes here.",
+  "icon": "minecraft:shulker_shell",
+  "impact": 1,
+  "order": 12,
+  "powers": []
+}
