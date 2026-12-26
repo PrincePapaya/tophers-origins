@@ -1,0 +1,55 @@
+{
+  "type": "origins:multiple",
+  "name": "Stationary",
+  "description": "While in your shell, you are stuck in place.",
+  "freeze": {
+    "type": "origins:modify_velocity",
+    "axes": ["x", "y", "z"],
+    "modifier": {
+      "operation": "multiply_total",
+      "value": -1.0
+    },
+    "condition": {
+      "type": "origins:power_active",
+      "power": "shulk_reborn:encase"
+    }
+  },
+  "no_gravity": {
+    "type": "origins:conditioned_attribute",
+    "modifier": {
+      "name": "Encased gravity",
+      "attribute": "forge:entity_gravity",
+      "value": -1.0,
+      "operation": "multiply_total"
+    },
+    "tick_rate": 1,
+    "condition": {
+      "type": "origins:power_active",
+      "power": "shulk_reborn:encase"
+    }
+  },
+  "no_jump": {
+    "type": "origins:modify_jump",
+    "modifier": {
+      "operation": "multiply_total",
+      "value": -1.0
+    },
+    "condition": {
+      "type": "origins:power_active",
+      "power": "shulk_reborn:encase"
+    }
+  },
+  "center": {
+    "type": "origins:action_over_time",
+    "interval": 1,
+    "rising_action": {
+      "type": "origins:execute_command",
+      "command": "execute align xz positioned ~0.5 ~ ~0.5 run tp @s ~ ~ ~"
+    },
+    "condition": {
+      "type": "origins:power_active",
+      "power": "shulk_reborn:encase"
+    }
+  },
+  "hidden": true
+}

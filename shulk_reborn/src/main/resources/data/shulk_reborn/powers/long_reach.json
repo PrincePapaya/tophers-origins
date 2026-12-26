@@ -1,5 +1,7 @@
 {
   "type": "origins:conditioned_attribute",
+  "name": "Long Reach",
+  "description": "While in your shell, you can reach much further.",
   "modifiers": [
     {
       "name": "Extra block reach",

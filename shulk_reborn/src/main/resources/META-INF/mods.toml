@@ -36,3 +36,10 @@ mandatory = true
 versionRange = "*"
 ordering = "AFTER"
 side = "BOTH"
+
+[[dependencies.shulk_reborn]]
+modId = "pehkui"
+mandatory = true
+versionRange = "*"
+ordering = "NONE"
+side = "BOTH"

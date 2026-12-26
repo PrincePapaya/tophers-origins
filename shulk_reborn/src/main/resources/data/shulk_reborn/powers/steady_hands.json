@@ -1,0 +1,14 @@
+{
+  "type": "origins:modify_break_speed",
+  "name": "Steady Hands",
+  "description": "You mine just as fast when you aren't standing on the ground.",
+  "modifier": {
+    "operation": "multiply_base",
+    "value": 4.0
+  },
+  "condition": {
+    "type": "origins:on_block",
+    "inverted": true
+  },
+  "hidden": true
+}

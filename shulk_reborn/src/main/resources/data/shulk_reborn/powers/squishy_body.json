@@ -1,10 +1,10 @@
 {
   "type": "origins:modify_damage_taken",
   "name": "Squishy Body",
-  "description": "Your soft body takes 50% more damage while out of its shell.",
+  "description": "Your soft body takes double damage while out of its shell.",
   "modifier": {
     "name": "Squishy Body",
-    "value": 0.5,
+    "value": 1.0,
     "operation": "multiply_base"
   },
   "condition": {

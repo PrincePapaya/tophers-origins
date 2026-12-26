@@ -1,7 +1,7 @@
 {
   "type": "origins:conditioned_attribute",
   "name": "Shulker Shell",
-  "description": "While in your shell, you get protection from the elements.",
+  "description": "While in your shell, you gain protection from the elements.",
     "modifier": {
     "attribute": "minecraft:generic.armor",
     "value": 12.0,

@@ -1,9 +1,11 @@
 {
   "type": "origins:conditioned_attribute",
+  "name": "Stubby Legs",
+  "description": "Your legs aren't designed for movement. You move half the speed of a regular human.",
   "modifier": {
     "name": "Stubby Legs",
     "attribute": "minecraft:generic.movement_speed",
-    "value": -0.25,
+    "value": -0.5,
     "operation": "multiply_total"
   },
   "tick_rate": 5,

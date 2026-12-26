@@ -6,5 +6,16 @@
     "key": "key.origins.secondary_active",
     "continuous": false
   },
-  "retain_state": false
+  "retain_state": false,
+  "condition": {
+    "type": "origins:or",
+    "conditions": [
+      { "type": "origins:block_collision", "offset_y": -0.05 },
+      { "type": "origins:block_collision", "offset_y": 0.2 },
+      { "type": "origins:block_collision", "offset_x": 1.5 },
+      { "type": "origins:block_collision", "offset_x": -1.5 },
+      { "type": "origins:block_collision", "offset_z": 1.5 },
+      { "type": "origins:block_collision", "offset_z": -1.5 }
+    ]
+  }
 }
