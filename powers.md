@@ -39,3 +39,9 @@
 - thorns
 - swift swimming
 - laser beam
+
+## Shulk Reborn
+- toggle between shelled and vulnerable
+- while in shell, get 6 armor bars, increased reach, and can press primary to teleport to the block you're targeting
+- however you cannot move regularly while in your shell
+- while out of shell, slowness 2, take increased damage, and take damage in water
